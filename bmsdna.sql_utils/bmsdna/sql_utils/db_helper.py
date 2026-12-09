@@ -46,7 +46,7 @@ def execute_proc_with_results(
         if commit:
             connection.commit()
         assert cur.description is not None
-        return make_class_from_cursor(result_type, cur.description, row)  # type: ignore
+        return make_class_from_cursor(result_type, cur.description, row)
 
 
 def execute_proc_with_single_result(
@@ -70,13 +70,13 @@ def execute_proc_with_single_result(
         if commit:
             connection.commit()
         assert cur.description is not None
-        return make_class_from_cursor(result_type, cur.description, row)  # type: ignore
+        return make_class_from_cursor(result_type, cur.description, row)
 
 
 @dataclass(frozen=True)
 class ExecInfo:
     row_counts: int
-    messages: List[str]
+    messages: List[Any]
 
 
 def execute_proc_no_result(

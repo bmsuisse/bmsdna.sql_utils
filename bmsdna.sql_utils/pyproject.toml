@@ -1,38 +1,31 @@
 [project]
 name = "bmsdna-sql-utils"
-version = "0.14.9"
+version = "0.15.0"
 description = ""
 authors = [
     { name = "Adrian Ehrsam", email = "adrian.ehrsam@bmsuisse.ch" },
 ]
 requires-python = "~=3.11"
+dependencies = [
+    "mssql-python>=1.19.0",
+]
 
 [project.optional-dependencies]
-mssql = [
-    "mssql-python>=0.13.1"]
-odbc = [
-    "pyodbc >=5.0.1,<6",
-    "aioodbc >=0.5.0",
-    "lakeapi2sql >=0.9.1",
-]
 lake_api =[
     "aiohttp >=3.8.5,<4",
     "requests >=2.28.0"]
 db-io = [
-    "pyodbc",
     "lakeapi2sql",
-    "aioodbc >=0.5.0",
 ]
 delta = [
-    "duckdb",
-    "deltalake >=0.16.4",
-    "deltalake2db <1.0.0",
+    "duckdb >=1.4",
+    "deltalake >=1.1.4",
+    "deltalake2db >=1.2",
 ]
 db2delta = [
-    "duckdb >=1.2",
-    "deltalake >=0.16.4",
-    "arrow-odbc",
-    "deltalake2db",
+    "duckdb >=1.4",
+    "deltalake >=1.1.4",
+    "deltalake2db >=1.2",
     "aiohttp",
 ]
 polars = [
@@ -45,11 +38,11 @@ requires = [
 ]
 build-backend = "hatchling.build"
 
-[tool.pyright]
-venv = ".venv"
-venvPath = "."
-pythonVersion = "3.10"
-typeCheckingMode = "basic"
+[tool.ty.environment]
+python-version = "3.11"
+
+[tool.ty.src]
+include = ["bmsdna"]
 
 [tool.ruff]
 line-length = 119
@@ -71,9 +64,7 @@ packages = [
 
 [dependency-groups]
 dev = [
-    "pyright >=1.1.325,<2",
-    "pyodbc >=4.0.0",
-    "aioodbc >=0.5.0",
+    "ty >=0.0.1",
     "python-tds >=1.13.0",
     "pydantic >=1.10.0",
     "sqlglot >=20.0.0",
@@ -86,17 +77,17 @@ dev = [
 ]
 test = [
     "pytest-asyncio >=0.23.5",
-    "pytest >=7.4.3,<8",
-    "pytest-order >=1.2.0,<2",
-    "docker >=7.0.0,<8",
-    "pytest-cov >=5.0.0,<6",
-    "azure-identity >=1.16.0,<2",
-    "azure-storage-blob >=12.19.1,<13",
-    "python-dotenv >=1.0.1,<2",
-    "faker >=25.0.0,<26",
-    "deltalake >=0.19.0",
+    "pytest >=8",
+    "pytest-order >=1.2.0",
+    "docker >=7.0.0",
+    "pytest-cov >=5.0.0",
+    "azure-identity >=1.16.0",
+    "azure-storage-blob >=12.19.1",
+    "python-dotenv >=1.0.1",
+    "faker >=25.0.0",
+    "deltalake >=1.1.4",
     "polars>=1.0.0",
-    "duckdb>=1.0.0",
-    "deltalake2db",
+    "duckdb >=1.4",
+    "deltalake2db >=1.2",
     "lakeapi2sql",
 ]

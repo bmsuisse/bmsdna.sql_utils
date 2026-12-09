@@ -23,20 +23,4 @@ def get_param_style(conn: Any):
     except ImportError:
         pass
 
-    try:
-        import aioodbc
-
-        if isinstance(conn, aioodbc.Connection):
-            return "?"
-    except ImportError:
-        pass
-    return "?"
-
-    try:
-        import pyodbc
-
-        if isinstance(conn, pyodbc.Connection):
-            return "?"
-    except ImportError:
-        pass
     return "?"

@@ -4,7 +4,7 @@ from bmsdna.sql_utils.lake.types import FieldWithType, LakeMetadata, SQLField
 from .source import ImportSource
 import os
 import urllib.parse
-from bmsdna.sql_utils.query import build_connection_string, get_connection, ConnectionParams
+from bmsdna.sql_utils.query import build_connection_string, get_connection, resolve_connection_params, ConnectionParams
 from .sqlschema import convert_to_sql_field
 import logging
 from datetime import datetime
@@ -70,7 +70,7 @@ class LakeSource(ImportSource):
         target_table: str | tuple[str, str],
         connection_string: "ConnectionParams",
         partition_filters: dict | None,
-        select: list[str] | None,
+        select: list[str] | None = None,
     ) -> WriteInfo:
         s_format = "arrow-stream" if not self.use_json_insert else "ndjson"
         full_url = (
@@ -92,7 +92,7 @@ class LakeSource(ImportSource):
                 ]
             )
         # r = make_lake_api_request(url_part, filters, format="arrow-stream", auth=lake_api_auth)
-        conn_str_maybe = connection_string() if callable(connection_string) else connection_string
+        conn_str_maybe = resolve_connection_params(connection_string)
         if self.use_json_insert or (not isinstance(conn_str_maybe, str) and not isinstance(conn_str_maybe, dict)):
             from .json_insert import insert_into_table_via_json
             import aiohttp
@@ -117,7 +117,7 @@ class LakeSource(ImportSource):
             from lakeapi2sql.bulk_insert import insert_http_arrow_stream_to_sql
 
             table_str = target_table if isinstance(target_table, str) else target_table[0] + "." + target_table[1]
-            connection_string_sql = build_connection_string(conn_str_maybe, odbc=False)
+            connection_string_sql = build_connection_string(conn_str_maybe)
             res = await insert_http_arrow_stream_to_sql(
                 connection_string_sql, table_str, full_url, self.lake_api_auth, None
             )

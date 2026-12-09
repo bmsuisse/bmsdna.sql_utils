@@ -54,12 +54,12 @@ def make_class_from_cursor(
             return None
         return values[ind]
 
-    if type(values) == tuple or type(values).__name__ == "Row" or type(values).__name__ == "pyodbc.Row":
+    if type(values) == tuple or type(values).__name__ == "Row":
         if classtype == dict:
             names = [d[0] for d in description]
             return {name: get_vl(name, None) for name in names}  # type: ignore
         elif dataclasses.is_dataclass(classtype):
-            prms = {f.name: get_vl(f.name, f.type) for f in dataclasses.fields(classtype)}  # type: ignore
+            prms = {f.name: get_vl(f.name, f.type) for f in dataclasses.fields(classtype)}
             return classtype(**prms)
         elif hasattr(classtype, "model_validate"):  # Pydantic 2.0
             mod: "Type[pydantic.BaseModel]" = classtype  # type: ignore
@@ -71,6 +71,6 @@ def make_class_from_cursor(
             adapt = pydantic.TypeAdapter(classtype)
             names = [d[0] for d in description]
             dct = {name: get_vl(name, None) for name in names}
-            return adapt.validate_python(dct)  # type: ignore
+            return adapt.validate_python(dct)
     else:
-        return [make_class_from_cursor(classtype, description, item) for item in values]  # type: ignore
+        return [make_class_from_cursor(classtype, description, item) for item in values]

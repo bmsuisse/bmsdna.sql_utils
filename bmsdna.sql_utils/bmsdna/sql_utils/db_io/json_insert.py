@@ -37,12 +37,12 @@ async def insert_into_table_via_json(
 
 async def _batch_reader_to_json(reader: "pa.RecordBatchReader"):
     try:
-        import polars  # type: ignore
+        import polars
 
-        for batch in reader:  # type: ignore
-            pld = polars.from_arrow(batch)  # type: ignore
-            assert isinstance(pld, polars.DataFrame)  # type: ignore
-            jsond = pld.write_json()  # type: ignore
+        for batch in reader:
+            pld = polars.from_arrow(batch)
+            assert isinstance(pld, polars.DataFrame)
+            jsond = pld.write_json()
             yield jsond
     except ImportError:
         for batch in reader:

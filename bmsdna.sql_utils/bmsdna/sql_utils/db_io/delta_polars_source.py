@@ -2,16 +2,16 @@ from datetime import datetime, timezone
 
 from .source import ImportSource, WriteInfo
 import urllib.parse
-from bmsdna.sql_utils.query import get_connection
+from bmsdna.sql_utils.query import get_connection, resolve_connection_params
 import logging
 from bmsdna.sql_utils.lake.types import FieldWithType, SQLField
 from bmsdna.sql_utils.lake.type_fromarrow import recursive_get_type
 from bmsdna.sql_utils.query import sql_quote_name
+from .delta_meta import DeltaTableLike, get_arrow_schema, get_last_write_time, load_delta_meta
 from .sqlschema import with_max_str_length
 from typing import TYPE_CHECKING, Callable
 
 if TYPE_CHECKING:
-    import deltalake
     from bmsdna.sql_utils.query import ConnectionParams
 
 logger = logging.getLogger(__name__)
@@ -19,15 +19,11 @@ logger = logging.getLogger(__name__)
 
 class DeltaPolarsSource(ImportSource):
     def __init__(
-        self, path_or_table: "str | deltalake.DeltaTable", storage_options: dict | None = None, use_json_insert=False
+        self, path_or_table: "DeltaTableLike", storage_options: dict | None = None, use_json_insert=False
     ) -> None:
         super().__init__()
-        import deltalake
-
-        if isinstance(path_or_table, str):
-            self.delta_lake = deltalake.DeltaTable(path_or_table, storage_options=storage_options)
-        else:
-            self.delta_lake = path_or_table
+        self.storage_options = storage_options
+        self.delta_lake = load_delta_meta(path_or_table, storage_options, engine="polars")
         self._schema: list[SQLField] | None = None
         self.use_json_insert = use_json_insert
         self.batch_size = 1048576 if not use_json_insert else 1000
@@ -37,7 +33,7 @@ class DeltaPolarsSource(ImportSource):
         target_table: str | tuple[str, str],
         connection_string: "ConnectionParams",
         partition_filters: dict | None,
-        select: list[str] | None,
+        select: list[str] | None = None,
     ) -> WriteInfo:
         import polars
         from deltalake2db import polars_scan_delta
@@ -54,7 +50,7 @@ class DeltaPolarsSource(ImportSource):
 
         record_batch_reader = pyarrow.RecordBatchReader.from_batches(arrow_schema, _to_batches())
         table_str = target_table if isinstance(target_table, str) else target_table[0] + "." + target_table[1]
-        conn_str_maybe = connection_string() if callable(connection_string) else connection_string
+        conn_str_maybe = resolve_connection_params(connection_string)
 
         if self.use_json_insert or not (isinstance(conn_str_maybe, str) or isinstance(conn_str_maybe, dict)):
             from .json_insert import insert_into_table_via_json_from_batches
@@ -72,7 +68,7 @@ class DeltaPolarsSource(ImportSource):
             from bmsdna.sql_utils.query import build_connection_string
             from lakeapi2sql.bulk_insert import insert_record_batch_to_sql
 
-            connection_string_sql = build_connection_string(conn_str_maybe, odbc=False)
+            connection_string_sql = build_connection_string(conn_str_maybe)
 
             res = await insert_record_batch_to_sql(connection_string_sql, table_str, record_batch_reader, select)
             col_names = [f["name"] for f in res["fields"]]
@@ -83,7 +79,7 @@ class DeltaPolarsSource(ImportSource):
         import polars as pl
         from deltalake2db import polars_scan_delta
 
-        part_cols = self.delta_lake.metadata().partition_columns
+        part_cols = list(self.delta_lake.partition_columns)
 
         if len(part_cols) == 0:
             return []
@@ -100,13 +96,7 @@ class DeltaPolarsSource(ImportSource):
             return self._schema
         import polars as pl
 
-        sc_schema = self.delta_lake.schema()  # .to_pyarrow()
-        if hasattr(sc_schema, "to_pyarrow"):
-            schema = sc_schema.to_pyarrow()  # type: ignore
-        else:
-            import pyarrow
-
-            schema: pyarrow.Schema = pyarrow.schema(sc_schema)  # type: ignore
+        schema = get_arrow_schema(self.delta_lake)
         sql_lens = []
         length_fields: list[str] = []
         fields: dict[str, SQLField] = dict()
@@ -143,7 +133,4 @@ class DeltaPolarsSource(ImportSource):
         return self._schema
 
     def get_last_change_date(self):
-        return datetime.fromtimestamp(
-            self.delta_lake.history(1)[-1]["timestamp"] / 1000.0,
-            tz=timezone.utc,
-        )
+        return get_last_write_time(self.delta_lake)
