@@ -23,7 +23,7 @@ class DB_Connection:
         from bmsdna.sql_utils.query import build_connection_string
 
         conn_str = build_connection_string(
-            os.getenv("ODBC_MASTER_CONN", None)
+            os.getenv("MSSQL_MASTER_CONN", None)
             or {
                 "server": "127.0.0.1,1444",
                 "database": "master",
@@ -31,9 +31,7 @@ class DB_Connection:
                 "TrustServerCertificate": "Yes",
                 "UID": "sa",
                 "PWD": "MyPass@word4tests",
-                "MultipleActiveResultSets": "True",
             },
-            odbc=False,
         )
         self.conn_str_master = conn_str
         self.db_name = "sql_utils_test_" + str(os.getpid()) + "_" + str(os.urandom(4).hex())

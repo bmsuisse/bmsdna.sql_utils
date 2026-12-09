@@ -3,7 +3,7 @@ from typing import Sequence, Any, TypeVar
 import sqlglot.expressions as ex
 
 
-def read_parquet(path: Path | list[Path] | ex.Expression | list[ex.Expression]) -> ex.Expression:
+def read_parquet(path: Path | list[Path] | ex.Expression | list[ex.Expression]) -> ex.Expression | ex.Func:
     if isinstance(path, list):
         return ex.func(
             "read_parquet",

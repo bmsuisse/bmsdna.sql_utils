@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING, Any, Protocol, TypeAlias
 from contextlib import closing
 
 if TYPE_CHECKING:
-    import pyodbc
     import mssql_python
 
 
@@ -47,4 +46,4 @@ class ConnectionT(Protocol):
     def __exit__(self, *args, **kwargs): ...
 
 
-Connection: TypeAlias = "ConnectionT | pyodbc.Connection | mssql_python.Connection"
+Connection: TypeAlias = "ConnectionT | mssql_python.Connection"

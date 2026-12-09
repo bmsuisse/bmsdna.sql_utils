@@ -6,7 +6,7 @@ from bmsdna.sql_utils.query import build_connection_string
 import logging
 from bmsdna.sql_utils.lake.types import SQLField
 from bmsdna.sql_utils.lake.type_fromarrow import recursive_get_type
-from bmsdna.sql_utils.query import get_connection
+from bmsdna.sql_utils.query import get_connection, resolve_connection_params
 from typing import TYPE_CHECKING
 from .sqlschema import with_max_str_length, get_str_length
 import sqlglot.expressions as ex
@@ -38,7 +38,7 @@ class SourceSpark(ImportSource):
         target_table: str | tuple[str, str],
         connection_string: "ConnectionParams",
         partition_filters: dict | None,
-        select: list[str] | None,
+        select: list[str] | None = None,
     ) -> WriteInfo:
         p_df = self.df
         if partition_filters:
@@ -48,7 +48,7 @@ class SourceSpark(ImportSource):
                 p_df = p_df.filter(col(k) == lit(v))
 
         table_str = target_table if isinstance(target_table, str) else target_table[0] + "." + target_table[1]
-        conn_str_maybe = connection_string() if callable(connection_string) else connection_string
+        conn_str_maybe = resolve_connection_params(connection_string)
 
         if self.use_json_insert or not (isinstance(conn_str_maybe, str) or isinstance(conn_str_maybe, dict)):
             from .json_insert import insert_into_table_via_json
@@ -82,13 +82,13 @@ class SourceSpark(ImportSource):
 
             if not p_df.isEmpty():
                 try:
-                    tbl = p_df.toArrow()  # type: ignore
+                    tbl = p_df.toArrow()
                 except AttributeError:
                     tbl = pa.Table.from_pandas(p_df.toPandas())
 
                 record_batch_reader = pa.RecordBatchReader.from_batches(tbl.schema, tbl.to_batches())
                 res = await insert_record_batch_to_sql(
-                    build_connection_string(conn_str_maybe, odbc=True), table_str, record_batch_reader, select
+                    build_connection_string(conn_str_maybe), table_str, record_batch_reader, select
                 )
                 col_names = [f["name"] for f in res["fields"]]
             else:
