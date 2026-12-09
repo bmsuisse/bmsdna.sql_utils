@@ -20,9 +20,10 @@ def load_delta_meta(
 
     if isinstance(path_or_table, DeltaTableMeta):
         return path_or_table
-    path = path_or_table if isinstance(path_or_table, str) else getattr(path_or_table, "table_uri", None)
-    if path is None:
-        path = str(path_or_table)
+    uri: Any = path_or_table if isinstance(path_or_table, str) else getattr(path_or_table, "table_uri", None)
+    if callable(uri):
+        uri = uri()
+    path: str = uri if isinstance(uri, str) else str(path_or_table)
     if engine == "duckdb":
         import duckdb
         from deltalake2db import DuckDBMetaEngine
