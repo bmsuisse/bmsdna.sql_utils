@@ -398,7 +398,7 @@ requires-dist = [
     { name = "deltalake2db", marker = "extra == 'delta'", specifier = ">=1.2" },
     { name = "duckdb", marker = "extra == 'db2delta'", specifier = ">=1.4" },
     { name = "duckdb", marker = "extra == 'delta'", specifier = ">=1.4" },
-    { name = "lakeapi2sql", marker = "extra == 'db-io'" },
+    { name = "lakeapi2sql", marker = "extra == 'db-io'", specifier = ">=0.11.0" },
     { name = "mssql-python", specifier = ">=1.19.0" },
     { name = "polars", marker = "extra == 'polars'", specifier = ">=1.0.0" },
     { name = "requests", marker = "extra == 'lake-api'", specifier = ">=2.28.0" },
@@ -426,7 +426,7 @@ test = [
     { name = "docker", specifier = ">=7.0.0" },
     { name = "duckdb", specifier = ">=1.4" },
     { name = "faker", specifier = ">=25.0.0" },
-    { name = "lakeapi2sql" },
+    { name = "lakeapi2sql", specifier = ">=0.11.0" },
     { name = "polars", specifier = ">=1.0.0" },
     { name = "pytest", specifier = ">=8" },
     { name = "pytest-asyncio", specifier = ">=0.23.5" },
@@ -1167,19 +1167,20 @@ wheels = [
 
 [[package]]
 name = "lakeapi2sql"
-version = "0.9.1"
+version = "0.11.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyarrow" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/50/32/f63110aa9f34abb33af4342c60cdcf6636f6a6c38cea10db5f21e417d96b/lakeapi2sql-0.9.1.tar.gz", hash = "sha256:fbd41265fcfa604bac6bdff346174a0fba01b4eb93fb23434cc8aed353f95d87", size = 1725504, upload-time = "2024-05-03T08:31:44.809Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ec/b2/2bd8cac7c0890715040f0dd00ce3145f57b0e1ae978cd4133196f5520818/lakeapi2sql-0.11.0.tar.gz", hash = "sha256:10bb86a17142949bfc5b7626833e6d6a19b7e31a3fdb89baf9b3353479069bbd", size = 1729246, upload-time = "2026-12-09T10:27:13.33Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/53/6e/90095e62c08b187f09cd33dad20068c946495c24fea0657fd9ffdf7651e1/lakeapi2sql-0.9.1-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:bf6aef6346ab4190d71d737f892e92396d4229bb4059a2b9c61bf8bf48a1b655", size = 2594077, upload-time = "2024-05-03T08:31:27.313Z" },
-    { url = "https://files.pythonhosted.org/packages/05/1a/c22e1724a3444c805cca235ed4a29f391d7cb36b12d1eab7184deb3a7016/lakeapi2sql-0.9.1-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:41ba4f1486e3bfe8fa566ff1f11d3bf950dd86f63ac2d7ac220855c99bb69228", size = 2499952, upload-time = "2024-05-03T08:31:30.539Z" },
-    { url = "https://files.pythonhosted.org/packages/07/80/da6918914cad949f4141821d1f4dceda017b179f92aa2cedef1affeb0f72/lakeapi2sql-0.9.1-cp310-abi3-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:3611767dc21ec0c32611b5cc0d51e01e712c103a79372037fb9330792c6f3301", size = 4910402, upload-time = "2024-05-03T08:31:32.529Z" },
-    { url = "https://files.pythonhosted.org/packages/1b/a9/c57cd9f2acd581bc38b83cd94dc47d6ba2ee99ad7e37dfefb0f4d90213a9/lakeapi2sql-0.9.1-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:33f7d30a36121f9a45e43b663fbae182a50420bbb7645fe13698bbca42bd302f", size = 4781249, upload-time = "2024-05-03T08:31:35.404Z" },
-    { url = "https://files.pythonhosted.org/packages/23/32/6f73ea814d4e8eca4b558dc96073cf4b90b72fc082abdafa01d5b0e854ac/lakeapi2sql-0.9.1-cp310-abi3-win32.whl", hash = "sha256:7fecb632f58070dc65bebbeec57026e7294aab6f0ca05556652291f006dd47a5", size = 2185549, upload-time = "2024-05-03T08:31:38.719Z" },
-    { url = "https://files.pythonhosted.org/packages/44/77/91a5b6f6e2eaf1f87541529447c0efd765f7f11af2e3fa9976c282b1dc76/lakeapi2sql-0.9.1-cp310-abi3-win_amd64.whl", hash = "sha256:3339f274724f65744f48ef3b9ac5a44a167b72c91081b486fe64e2355efe4743", size = 2381961, upload-time = "2024-05-03T08:31:42.247Z" },
+    { url = "https://files.pythonhosted.org/packages/35/b4/a747c2caf46a969f389d29c788e6aa9e341ec559453fb4b5cbabb2b5ae77/lakeapi2sql-0.11.0-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:35e1924ad3d2d162ad4469b067379c871887b47fd203aca4e690c180371d2442", size = 4649053, upload-time = "2026-12-09T10:27:00.862Z" },
+    { url = "https://files.pythonhosted.org/packages/12/88/fdf7936599f5a9141d90d3f17e9a83fd65969f552f3f0739475ca3725d5d/lakeapi2sql-0.11.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:29facf3df5e852f0080b2083df9b1f07728d5421ae54fddc8b5017495115c2be", size = 4445072, upload-time = "2026-12-09T10:27:02.886Z" },
+    { url = "https://files.pythonhosted.org/packages/39/0f/d51cb086d366127338445e16f1331d158109a81ebf8fb1d4e6406be8faeb/lakeapi2sql-0.11.0-cp310-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:864ef701557ba51fda4927e7f166fff25534108fbb421fd385003ad8f59f00c4", size = 4608619, upload-time = "2026-12-09T10:27:04.777Z" },
+    { url = "https://files.pythonhosted.org/packages/b3/41/8608f761f6d6876af91ba50ab48df9822ab41d09b4ad78ba08bb465409df/lakeapi2sql-0.11.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:d5132bf111fd46f4f6f5fa3d89b7473a590a41a90a8fadf4a241d4b4d51142d8", size = 4703753, upload-time = "2026-12-09T10:27:06.402Z" },
+    { url = "https://files.pythonhosted.org/packages/48/8b/700aecc4ee6d2d5edaabce96c86f865837da4da84446e61cc58aaa579dad/lakeapi2sql-0.11.0-cp310-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:04bcd6c13cc4410d9bc6d27f1b9434a0b74e22bdf1d5cd9e3dffcf40d914ab12", size = 4801369, upload-time = "2026-12-09T10:27:08.279Z" },
+    { url = "https://files.pythonhosted.org/packages/73/9d/e2401db2346fa7821ca87999bd35a7645cf485c185d13a36005a1d26b924/lakeapi2sql-0.11.0-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:50a7efef4f5fadca78bf39a3508d7f2c69a2f5676149d6f490ad931ec0673c06", size = 4998885, upload-time = "2026-12-09T10:27:09.903Z" },
+    { url = "https://files.pythonhosted.org/packages/af/76/e31a4138c48240181d9d50676f690a8b098a6905284ab1d93147bed8bbb3/lakeapi2sql-0.11.0-cp310-abi3-win_amd64.whl", hash = "sha256:cb2ef97062816c97e5a1793c14fe884cbdab0ffe9ae773fa5a8f8cd65477fe4e", size = 4141674, upload-time = "2026-12-09T10:27:11.685Z" },
 ]
 
 [[package]]
