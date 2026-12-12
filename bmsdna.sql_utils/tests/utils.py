@@ -28,7 +28,7 @@ async def execute_compare(
 
     target_table_sql = sql_quote_name(target_table)
 
-    keys_sql = ", ".join((sql_quote_name(c) for c in keys))
+    keys_sql = ", ".join(sql_quote_name(c) for c in keys)
 
     import duckdb
 

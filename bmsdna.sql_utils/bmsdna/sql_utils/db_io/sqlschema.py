@@ -1,6 +1,7 @@
 import logging
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Callable, Literal, Mapping, Optional, Union
+from typing import TYPE_CHECKING, Any, Literal
 
 import sqlglot.expressions as ex
 
@@ -11,7 +12,7 @@ if TYPE_CHECKING:
     from bmsdna.sql_utils.dbapi import Connection
 logger = logging.getLogger(__name__)
 
-table_name_type = Union[str, tuple[str, str]]
+table_name_type = str | tuple[str, str]
 
 
 def convert_to_sql_field(field: FieldWithType):
@@ -61,7 +62,7 @@ def get_field_col_definition(
     )
 
 
-def get_sql_type(type_str: str, max_str_length: Optional[int]):
+def get_sql_type(type_str: str, max_str_length: int | None):
     assert type_str not in ["List", "Struct"]
     simple_type_map = {
         "float16": "float",
@@ -204,7 +205,7 @@ def get_sql_for_schema(
     cols = ", ".join(cols_sql)
     pkdef = ""
     if primary_keys and len(primary_keys) > 0:
-        pkcols = ", ".join((sql_quote_name(n) for n in primary_keys))
+        pkcols = ", ".join(sql_quote_name(n) for n in primary_keys)
         tbl_name_pk = (
             table_name.removeprefix("##") if isinstance(table_name, str) else table_name[0] + "_" + table_name[1]
         )
@@ -411,7 +412,7 @@ def create_table(
 def is_table_empty(
     conn: "Connection",
     table_name: table_name_type,
-    filter: Optional[str],
+    filter: str | None,
 ):
     with conn.cursor() as cur:
         cur.execute("SELECT TOP 1 * FROM " + sql_quote_name(table_name) + f" WHERE {filter or '1=1'}")
@@ -425,7 +426,7 @@ def get_max_update_col_value(
     conn: "Connection",
     table_name: table_name_type,
     update_col: str,
-    filter: Optional[str],
+    filter: str | None,
 ):
     with conn.cursor() as cur:
         cur.execute(

@@ -1,8 +1,8 @@
-from typing import TYPE_CHECKING, Literal, Union
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel
 
-table_name_type = Union[str, tuple[str, str]]
+table_name_type = str | tuple[str, str]
 
 if TYPE_CHECKING:
     from bmsdna.sql_utils.dbapi import Connection

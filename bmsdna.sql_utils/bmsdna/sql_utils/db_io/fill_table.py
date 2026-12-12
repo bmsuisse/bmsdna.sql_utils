@@ -1,8 +1,9 @@
 import logging
 import uuid
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, Callable, List, Literal, Mapping, Optional, TypeVar
+from typing import TYPE_CHECKING, Any, Literal, TypeVar
 
 from bmsdna.sql_utils.db_io.meta_sql_store import get_extended_property, set_extended_property
 from bmsdna.sql_utils.db_io.source import ImportSource
@@ -28,21 +29,14 @@ if TYPE_CHECKING:
     from bmsdna.sql_utils.dbapi import Connection
     from bmsdna.sql_utils.query import ConnectionParams
 
-import sys
-
-if sys.version_info < (3, 11, 0):
-    import dateutil.parser
-
-    iso_parse = dateutil.parser.isoparse
-else:
-    iso_parse = datetime.fromisoformat
+iso_parse = datetime.fromisoformat
 logger = logging.getLogger(__name__)
 
 
 is_log_inited = False
 
 
-def _get_filter_sql(partition_filter: Optional[dict], tbl_name: Optional[str] = None):
+def _get_filter_sql(partition_filter: dict | None, tbl_name: str | None = None):
     return (
         " AND ".join(
             [
@@ -57,7 +51,7 @@ def _get_filter_sql(partition_filter: Optional[dict], tbl_name: Optional[str] = 
     )
 
 
-def _str_part_filter(partition_filter: Optional[dict]):
+def _str_part_filter(partition_filter: dict | None):
     return "&".join((k + "=" + str(v) for k, v in partition_filter.items())) if partition_filter else None
 
 
@@ -66,7 +60,7 @@ async def _do_merge(
     target_table: tuple[str, str],
     schema: list[SQLField],
     conn: "Connection",
-    partition_filter: Optional[dict],
+    partition_filter: dict | None,
     primary_keys: list[str],
     connection_string: "ConnectionParams",
     select: list[str] | None,
@@ -93,7 +87,7 @@ async def _do_merge_updatecol(
     target_table: tuple[str, str],
     schema: list[SQLField],
     conn: "Connection",
-    partition_filter: Optional[dict],
+    partition_filter: dict | None,
     primary_keys: list[str],
     update_col: str,
     connection_string: "ConnectionParams",
@@ -158,7 +152,7 @@ async def _do_merge_updatecol(
         conn.commit()
         filter_sql = _get_filter_sql(partition_filter, "trg") or "1=1"
         some_pk = primary_keys[0]
-        pk_eq = " AND ".join(("src." + sql_quote_name(pk) + "=trg." + sql_quote_name(pk) for pk in primary_keys))
+        pk_eq = " AND ".join("src." + sql_quote_name(pk) + "=trg." + sql_quote_name(pk) for pk in primary_keys)
         delete_stmt = f"DELETE trg FROM {sql_quote_name(target_table)} trg LEFT JOIN {temp_table_name_pk} src ON {pk_eq} WHERE {filter_sql} AND src.{sql_quote_name(some_pk)} is null"
         with conn.cursor() as cur:
             cur.execute(delete_stmt)
@@ -173,7 +167,7 @@ FULL_TEMP_MODES = Literal["global_temp", "table_swap"]
 class AfterSwapParams:
     target_table: tuple[str, str]
     conn: "Connection"
-    partition_filter: Optional[dict]
+    partition_filter: dict | None
     table_per_partition: bool = False
 
 
@@ -183,7 +177,7 @@ async def _do_full_load(
     target_table: tuple[str, str],
     schema: list[SQLField],
     conn: "Connection",
-    partition_filter: Optional[dict],
+    partition_filter: dict | None,
     connection_string: "ConnectionParams",
     is_empty: bool,
     table_per_partition: bool,
@@ -249,11 +243,11 @@ async def insert_into_table_partition(
     source: ImportSource,
     target_table: tuple[str, str],
     connection: "ConnectionParams",
-    partition_filter: Optional[dict],
+    partition_filter: dict | None,
     schema: list[SQLField],
     primary_keys: list[str] | None,
-    update_col: Optional[str],
-    select: Optional[list[str]],
+    update_col: str | None,
+    select: list[str] | None,
     skip_create_table=False,
     constant_values: Mapping[str, tuple[SQLField, Any]] | None = None,
     calculated_values: Mapping[str, str] | None = None,
@@ -363,7 +357,7 @@ def execute_full_load(
     conn: "Connection",
     sql_table_name: tuple[str, str],
     source_info: "WriteInfo",
-    partition_filter: Optional[dict],
+    partition_filter: dict | None,
 ):
     partition_filter_str = _str_part_filter(partition_filter)
     cols_sql = ", ".join([sql_quote_name(cn) for cn in source_info.column_names])
@@ -390,11 +384,11 @@ async def execute_merge(
     conn: "Connection",
     sql_table_name: tuple[str, str],
     source_info: "WriteInfo",
-    partition_filter: Optional[dict],
-    primary_keys: List[str],
+    partition_filter: dict | None,
+    primary_keys: list[str],
     *,
     incl_delete: bool,
-    exclude_compare_cols: Optional[List[str]] = None,
+    exclude_compare_cols: list[str] | None = None,
 ):
     partition_filter_str = _str_part_filter(partition_filter)
     exclude_compare_cols = exclude_compare_cols or []
@@ -407,9 +401,9 @@ async def execute_merge(
         ["trg." + sql_quote_name(cn) for cn in source_info.column_names if cn not in exclude_compare_cols]
     )
     filter_sql_trg = _get_filter_sql(partition_filter, "trg") or "1=1"
-    pk_eq = " AND ".join(("src." + sql_quote_name(pk) + "=trg." + sql_quote_name(pk) for pk in primary_keys))
+    pk_eq = " AND ".join("src." + sql_quote_name(pk) + "=trg." + sql_quote_name(pk) for pk in primary_keys)
     update_cols = ",\r\n\t ".join(
-        ("trg." + sql_quote_name(cn) + "=src." + sql_quote_name(cn) for cn in source_info.column_names)
+        "trg." + sql_quote_name(cn) + "=src." + sql_quote_name(cn) for cn in source_info.column_names
     )
     delete_stuff = f"WHEN NOT MATCHED BY SOURCE AND {filter_sql_trg} THEN DELETE" if incl_delete else ""
     sql = f"""SET XACT_ABORT ON; 
@@ -488,8 +482,8 @@ async def _execute(
     connection_string: "ConnectionParams",
     target_table: tuple[str, str],
     primary_keys: list[str] | None = None,
-    update_col: Optional[str] = None,
-    select: Optional[list[str]] = None,
+    update_col: str | None = None,
+    select: list[str] | None = None,
     table_per_partition=False,
     after_swap: list[Callable[[AfterSwapParams], Any]] | Callable[[AfterSwapParams], Any] | None = None,
     temp_full_mode: FULL_TEMP_MODES | None = None,
@@ -528,7 +522,7 @@ async def _execute(
         else:
             all_cols = CasePreservingSet()
         first = True
-        proms: "list[Task]" = []
+        proms: list[Task] = []
         for item in part_values:
             target_table_part = target_table
             constant_values = source.get_constant_values(item, select=select)
@@ -632,8 +626,8 @@ async def insert_into_table(
     connection_string: "ConnectionParams",
     target_table: tuple[str, str],
     primary_keys: list[str] | None = None,
-    update_col: Optional[str] = None,
-    select: Optional[list[str]] = None,
+    update_col: str | None = None,
+    select: list[str] | None = None,
     table_per_partition=False,
     after_swap: list[Callable[[AfterSwapParams], Any]] | Callable[[AfterSwapParams], Any] | None = None,
     temp_full_mode: FULL_TEMP_MODES | None = None,

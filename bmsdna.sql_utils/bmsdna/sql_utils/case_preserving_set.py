@@ -19,7 +19,7 @@ class CasePreservingSet(MutableSet[str]):
             self.add(v)
 
     def __repr__(self):
-        return "<{}{} at {:x}>".format(type(self).__name__, tuple(self._values.values()), id(self))
+        return f"<{type(self).__name__}{tuple(self._values.values())} at {id(self):x}>"
 
     def __contains__(self, value: object):
         return isinstance(value, str) and value.casefold() in self._values

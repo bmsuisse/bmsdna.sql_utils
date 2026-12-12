@@ -1,6 +1,7 @@
 import json
 import logging
-from typing import TYPE_CHECKING, AsyncIterable
+from collections.abc import AsyncIterable
+from typing import TYPE_CHECKING
 
 from bmsdna.sql_utils.db_io.arrow_utils import to_pylist
 from bmsdna.sql_utils.db_io.sqlschema import get_field_col_definition

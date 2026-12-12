@@ -1,42 +1,43 @@
 import dataclasses
-from typing import TYPE_CHECKING, Any, List, Sequence, Tuple, Type, TypeVar, Union, overload
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Any, TypeVar, overload
 
 if TYPE_CHECKING:
     import pydantic
 
 SomeDataClass = TypeVar("SomeDataClass")
-Row = Tuple
+Row = tuple
 
 
 @overload
-def make_class_from_cursor(classtype: type[dict], description: Sequence[Tuple], values: Sequence) -> list[dict]: ...
+def make_class_from_cursor(classtype: type[dict], description: Sequence[tuple], values: Sequence) -> list[dict]: ...
 
 
 @overload
-def make_class_from_cursor(classtype: type[dict], description: Sequence[Tuple], values: tuple) -> dict: ...
+def make_class_from_cursor(classtype: type[dict], description: Sequence[tuple], values: tuple) -> dict: ...
 
 
 @overload
-def make_class_from_cursor(classtype: type, description: Sequence[Tuple], values: None) -> None: ...
-
-
-@overload
-def make_class_from_cursor(
-    classtype: type[SomeDataClass], description: Sequence[Tuple], values: Sequence[Row]
-) -> List[SomeDataClass]: ...
+def make_class_from_cursor(classtype: type, description: Sequence[tuple], values: None) -> None: ...
 
 
 @overload
 def make_class_from_cursor(
-    classtype: type[SomeDataClass], description: Sequence[Tuple], values: Row
+    classtype: type[SomeDataClass], description: Sequence[tuple], values: Sequence[Row]
+) -> list[SomeDataClass]: ...
+
+
+@overload
+def make_class_from_cursor(
+    classtype: type[SomeDataClass], description: Sequence[tuple], values: Row
 ) -> SomeDataClass: ...
 
 
 def make_class_from_cursor(
     classtype: type[SomeDataClass],
-    description: Sequence[Tuple],
-    values: Union[Sequence[Row], Row, None],
-) -> Union[SomeDataClass, List[SomeDataClass], None]:
+    description: Sequence[tuple],
+    values: Sequence[Row] | Row | None,
+) -> SomeDataClass | list[SomeDataClass] | None:
     if values is None:
         return None
 
@@ -62,13 +63,13 @@ def make_class_from_cursor(
             prms = {f.name: get_vl(f.name, f.type) for f in dataclasses.fields(classtype)}
             return classtype(**prms)
         elif hasattr(classtype, "model_validate"):  # Pydantic 2.0
-            mod: "Type[pydantic.BaseModel]" = classtype  # type: ignore
+            mod: type[pydantic.BaseModel] = classtype  # type: ignore
             prms = {f: get_vl(f, None) for f in mod.model_fields.keys()}
             return mod.model_validate(prms)  # type: ignore
         else:
-            import pydantic
+            from pydantic import TypeAdapter
 
-            adapt = pydantic.TypeAdapter(classtype)
+            adapt = TypeAdapter(classtype)
             names = [d[0] for d in description]
             dct = {name: get_vl(name, None) for name in names}
             return adapt.validate_python(dct)

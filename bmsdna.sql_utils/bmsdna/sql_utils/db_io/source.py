@@ -1,7 +1,8 @@
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, Mapping
+from typing import TYPE_CHECKING, Any
 
 import sqlglot.expressions as ex
 
@@ -49,7 +50,7 @@ class ImportSource(ABC):
         sc = self.get_schema()
         res: dict[str, tuple[SQLField, Any]] = {}
         for fn in partition_filter.keys():
-            scf = next((f for f in sc if f.column_name == fn))
+            scf = next(f for f in sc if f.column_name == fn)
             res[scf.column_name] = (scf, partition_filter[fn])
         for f in sc:
             if (

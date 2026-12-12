@@ -1,5 +1,5 @@
 import logging
-from typing import TYPE_CHECKING, Literal, Optional, Union
+from typing import TYPE_CHECKING, Literal
 
 import sqlglot.expressions as ex
 
@@ -33,12 +33,12 @@ warned_logging = False
 
 def insert_into_log(
     con: "Connection",
-    table_name: Union[str, tuple[str, str]],
+    table_name: str | tuple[str, str],
     type: Literal["start_load", "end_load", "error", "schema_drift", "start_merge", "start_full", "skip_load"],
     *,
-    partition_filter: Optional[str] = None,
-    error: Optional[str] = None,
-    sql: Optional[str] = None,
+    partition_filter: str | None = None,
+    error: str | None = None,
+    sql: str | None = None,
 ):
     table_name_str = table_name if isinstance(table_name, str) else table_name[0] + "." + table_name[1]
     if sql and len(sql) > 4000:

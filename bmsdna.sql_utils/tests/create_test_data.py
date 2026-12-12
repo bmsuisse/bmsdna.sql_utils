@@ -1,4 +1,4 @@
-from datetime import date, timezone
+from datetime import UTC, date
 
 import pandas as pd
 from deltalake import WriterProperties, write_deltalake
@@ -19,7 +19,7 @@ def create_test_data():
             "inie": fake.pyint(),
             "date": date.fromisoformat(fake.date()),
             "datetime_ntz": fake.date_time(),
-            "datetime_tz": fake.date_time().astimezone(timezone.utc),
+            "datetime_tz": fake.date_time().astimezone(UTC),
         }
         res.append(obj)
     write_deltalake("tests/data/faker", pd.DataFrame(res), writer_properties=WriterProperties(compression="ZSTD"))

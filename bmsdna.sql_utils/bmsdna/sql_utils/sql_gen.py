@@ -1,6 +1,4 @@
-from typing import Any, Literal
-
-from typing_extensions import LiteralString
+from typing import Any, Literal, LiteralString
 
 from bmsdna.sql_utils.query import SQLObjectNameType, sql_quote_name
 

@@ -1,14 +1,11 @@
 import os
-from typing import Optional, Tuple
 
 import requests
 
 from bmsdna.sql_utils.lake.types import LakeMetadata
 
 
-def make_lake_api_request(
-    url_part: str, params: Optional[dict], *, auth: Tuple[str, str], format: Optional[str] = None
-):
+def make_lake_api_request(url_part: str, params: dict | None, *, auth: tuple[str, str], format: str | None = None):
     lake_api_base_url = os.getenv(
         "LAKE_API_INSTANCE",
         "https://bmsadbprdeuw-bmanalyticssapi-stage.azurewebsites.net/api/v1/",
@@ -25,7 +22,7 @@ def make_lake_api_request(
     return r
 
 
-def get_metadata(tag_name: str, lake_table_name: str, auth: Tuple[str, str], params: dict | None = None):
+def get_metadata(tag_name: str, lake_table_name: str, auth: tuple[str, str], params: dict | None = None):
     try:
         r = make_lake_api_request(
             tag_name + "/" + lake_table_name + "/metadata_detail",
@@ -44,7 +41,7 @@ def get_metadata(tag_name: str, lake_table_name: str, auth: Tuple[str, str], par
     return jsd
 
 
-def execute_lake_sql(sql: str, auth: Tuple[str, str]) -> list[dict]:
+def execute_lake_sql(sql: str, auth: tuple[str, str]) -> list[dict]:
     lake_api_url = (
         os.getenv("LAKE_API_INSTANCE", "https://bmsadbprdeuw-bmanalyticssapi-stage.azurewebsites.net/api/v1/")
         .removesuffix("/")
@@ -62,7 +59,7 @@ def execute_lake_sql(sql: str, auth: Tuple[str, str]) -> list[dict]:
     return r.json()
 
 
-def get_lake_integrity_sums(tag_name: str, lake_table_name: str, partition_columns: list[str], auth: Tuple[str, str]):
+def get_lake_integrity_sums(tag_name: str, lake_table_name: str, partition_columns: list[str], auth: tuple[str, str]):
     from bmsdna.sql_utils.integrity_check import get_integrity_sum_sql_all
 
     sql = get_integrity_sum_sql_all(tag_name + "_" + lake_table_name, partition_columns, dialect="duckdb_polars")

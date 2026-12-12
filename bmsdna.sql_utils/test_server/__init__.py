@@ -9,7 +9,7 @@ from docker.models.containers import Container
 
 def _getenvs():
     envs = dict()
-    with open("test_server/sql_docker.env", "r") as f:
+    with open("test_server/sql_docker.env") as f:
         lines = f.readlines()
         envs = {
             item[0].strip(): item[1].strip()
