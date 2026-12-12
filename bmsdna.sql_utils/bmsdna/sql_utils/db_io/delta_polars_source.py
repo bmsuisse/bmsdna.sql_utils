@@ -1,15 +1,12 @@
-from datetime import datetime, timezone
-
-from .source import ImportSource, WriteInfo
-import urllib.parse
-from bmsdna.sql_utils.query import get_connection, resolve_connection_params
 import logging
-from bmsdna.sql_utils.lake.types import FieldWithType, SQLField
+from typing import TYPE_CHECKING
+
+from bmsdna.sql_utils.db_io.delta_meta import DeltaTableLike, get_arrow_schema, get_last_write_time, load_delta_meta
+from bmsdna.sql_utils.db_io.source import ImportSource, WriteInfo
+from bmsdna.sql_utils.db_io.sqlschema import with_max_str_length
 from bmsdna.sql_utils.lake.type_fromarrow import recursive_get_type
-from bmsdna.sql_utils.query import sql_quote_name
-from .delta_meta import DeltaTableLike, get_arrow_schema, get_last_write_time, load_delta_meta
-from .sqlschema import with_max_str_length
-from typing import TYPE_CHECKING, Callable
+from bmsdna.sql_utils.lake.types import SQLField
+from bmsdna.sql_utils.query import get_connection, resolve_connection_params
 
 if TYPE_CHECKING:
     from bmsdna.sql_utils.query import ConnectionParams
@@ -35,7 +32,6 @@ class DeltaPolarsSource(ImportSource):
         partition_filters: dict | None,
         select: list[str] | None = None,
     ) -> WriteInfo:
-        import polars
         from deltalake2db import polars_scan_delta
 
         df = polars_scan_delta(self.delta_lake, conditions=partition_filters).collect()
@@ -52,8 +48,8 @@ class DeltaPolarsSource(ImportSource):
         table_str = target_table if isinstance(target_table, str) else target_table[0] + "." + target_table[1]
         conn_str_maybe = resolve_connection_params(connection_string)
 
-        if self.use_json_insert or not (isinstance(conn_str_maybe, str) or isinstance(conn_str_maybe, dict)):
-            from .json_insert import insert_into_table_via_json_from_batches
+        if self.use_json_insert or not (isinstance(conn_str_maybe, (str, dict))):
+            from bmsdna.sql_utils.db_io.json_insert import insert_into_table_via_json_from_batches
 
             with get_connection(conn_str_maybe) as con:
                 schema = self.get_schema()
@@ -65,8 +61,9 @@ class DeltaPolarsSource(ImportSource):
                 con.commit()
 
         else:
-            from bmsdna.sql_utils.query import build_connection_string
             from lakeapi2sql.bulk_insert import insert_record_batch_to_sql
+
+            from bmsdna.sql_utils.query import build_connection_string
 
             connection_string_sql = build_connection_string(conn_str_maybe)
 
@@ -99,7 +96,7 @@ class DeltaPolarsSource(ImportSource):
         schema = get_arrow_schema(self.delta_lake)
         sql_lens = []
         length_fields: list[str] = []
-        fields: dict[str, SQLField] = dict()
+        fields: dict[str, SQLField] = {}
         for fieldname in schema.names:
             if fieldname in self.forbidden_cols:
                 continue
@@ -108,8 +105,7 @@ class DeltaPolarsSource(ImportSource):
             is_complex = (
                 pa.types.is_list(t)
                 or pa.types.is_large_list(t)
-                or pa.types.is_fixed_size_list(t)
-                and t.value_type is not None
+                or (pa.types.is_fixed_size_list(t) and t.value_type is not None)
             )
             is_string = pa.types.is_string(t) or pa.types.is_large_string(t)
             fields[fieldname] = SQLField(column_name=fieldname, data_type=recursive_get_type(t, True))

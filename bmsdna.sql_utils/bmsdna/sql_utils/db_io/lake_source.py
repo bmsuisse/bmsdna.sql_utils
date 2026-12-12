@@ -1,18 +1,17 @@
-from bmsdna.sql_utils.db_io.source import WriteInfo
-from bmsdna.sql_utils.lake.lake_meta import get_metadata
-from bmsdna.sql_utils.lake.types import FieldWithType, LakeMetadata, SQLField
-from .source import ImportSource
+import logging
 import os
 import urllib.parse
-from bmsdna.sql_utils.query import build_connection_string, get_connection, resolve_connection_params, ConnectionParams
-from .sqlschema import convert_to_sql_field
-import logging
 from datetime import datetime
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING
+
+from bmsdna.sql_utils.db_io.source import ImportSource, WriteInfo
+from bmsdna.sql_utils.db_io.sqlschema import convert_to_sql_field
+from bmsdna.sql_utils.lake.lake_meta import get_metadata
+from bmsdna.sql_utils.lake.types import LakeMetadata, SQLField
+from bmsdna.sql_utils.query import ConnectionParams, build_connection_string, get_connection, resolve_connection_params
 
 if TYPE_CHECKING:
     import aiohttp
-    from bmsdna.sql_utils.dbapi import Connection
 
 logger = logging.getLogger(__name__)
 
@@ -94,34 +93,34 @@ class LakeSource(ImportSource):
         # r = make_lake_api_request(url_part, filters, format="arrow-stream", auth=lake_api_auth)
         conn_str_maybe = resolve_connection_params(connection_string)
         if self.use_json_insert or (not isinstance(conn_str_maybe, str) and not isinstance(conn_str_maybe, dict)):
-            from .json_insert import insert_into_table_via_json
             import aiohttp
+
+            from bmsdna.sql_utils.db_io.json_insert import insert_into_table_via_json
 
             with get_connection(conn_str_maybe) as con:
                 schema = self.get_schema()
                 filtered_schema = schema if not select else [f for f in schema if f.column_name in select]
-                async with aiohttp.ClientSession() as session:
-                    async with session.get(
-                        full_url, auth=aiohttp.BasicAuth(self.lake_api_auth[0], self.lake_api_auth[1])
-                    ) as req:
-                        req.raise_for_status()
-                        r = _req_to_json_batches(req)
-                        await insert_into_table_via_json(
-                            json_batches=r, table_name=target_table, connection=con, schema=filtered_schema
-                        )
-                        col_names = [f.column_name for f in filtered_schema]
+                async with (
+                    aiohttp.ClientSession() as session,
+                    session.get(full_url, auth=aiohttp.BasicAuth(self.lake_api_auth[0], self.lake_api_auth[1])) as req,
+                ):
+                    req.raise_for_status()
+                    r = _req_to_json_batches(req)
+                    await insert_into_table_via_json(
+                        json_batches=r, table_name=target_table, connection=con, schema=filtered_schema
+                    )
+                    col_names = [f.column_name for f in filtered_schema]
                 con.commit()
             return WriteInfo(column_names=col_names, table_name=target_table)
-        else:
-            logger.info(f"Get Data from {full_url}")
-            from lakeapi2sql.bulk_insert import insert_http_arrow_stream_to_sql
+        logger.info(f"Get Data from {full_url}")
+        from lakeapi2sql.bulk_insert import insert_http_arrow_stream_to_sql
 
-            table_str = target_table if isinstance(target_table, str) else target_table[0] + "." + target_table[1]
-            connection_string_sql = build_connection_string(conn_str_maybe)
-            res = await insert_http_arrow_stream_to_sql(
-                connection_string_sql, table_str, full_url, self.lake_api_auth, None
-            )
-            colnames = [f["name"] for f in res["fields"]]
-            # r.raise_for_status()
+        table_str = target_table if isinstance(target_table, str) else target_table[0] + "." + target_table[1]
+        connection_string_sql = build_connection_string(conn_str_maybe)
+        res = await insert_http_arrow_stream_to_sql(
+            connection_string_sql, table_str, full_url, self.lake_api_auth, None
+        )
+        colnames = [f["name"] for f in res["fields"]]
+        # r.raise_for_status()
 
-            return WriteInfo(column_names=colnames, table_name=target_table)
+        return WriteInfo(column_names=colnames, table_name=target_table)

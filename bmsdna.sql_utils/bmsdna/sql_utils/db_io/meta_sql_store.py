@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from bmsdna.sql_utils.dbapi import Connection
 
-from bmsdna.sql_utils import sql_quote_name, sql_quote_value
+from bmsdna.sql_utils.query import sql_quote_name, sql_quote_value
 
 
 def get_extended_property(

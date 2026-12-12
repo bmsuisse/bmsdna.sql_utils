@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
-from .query import sql_quote_name
+
+from bmsdna.sql_utils.query import sql_quote_name
 
 if TYPE_CHECKING:
     from bmsdna.sql_utils.dbapi import Connection
@@ -30,15 +31,15 @@ def get_azure_edition(target: Azure_SKUs) -> Azure_Edition:
     #
     if target.startswith("BC_"):
         return "BusinessCritical"
-    elif target.startswith("GP_"):
+    if target.startswith("GP_"):
         return "GeneralPurpose"
-    elif target.startswith("HS_"):
+    if target.startswith("HS_"):
         return "Hyperscale"
     if target[0] == "B":
         return "Basic"
-    elif target[0] == "S":
+    if target[0] == "S":
         return "Standard"
-    elif target[0] == "P":
+    if target[0] == "P":
         return "Premium"
     raise ValueError(f"Invalid target: {target}")
 
@@ -91,7 +92,7 @@ class DBInfo:
             with conn.cursor() as cur:
                 cur.execute(_wait_for_sku_sql(azure_sku))
                 cur.fetchall()
-        except Exception as e:
+        except Exception:
             import time
 
             time.sleep(3)
@@ -108,7 +109,7 @@ def get_db_info(conn: "Connection") -> DBInfo:
         )
         res = cursor.fetchone()
         assert res is not None
-        edition_id, edition, db_name, db_id = res
+        edition_id, edition, db_name, _db_id = res
     if edition == "SQL Azure":
         with conn.cursor() as cursor:
             cursor.execute(

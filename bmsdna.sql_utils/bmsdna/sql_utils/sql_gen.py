@@ -1,7 +1,6 @@
-from typing import Any, Literal
+from typing import Any, Literal, LiteralString
 
 from bmsdna.sql_utils.query import SQLObjectNameType, sql_quote_name
-from typing_extensions import LiteralString
 
 
 def get_proc_exec_sql(

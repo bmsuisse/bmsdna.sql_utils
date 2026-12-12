@@ -1,14 +1,15 @@
-from faker import Faker
-from datetime import date, datetime, timezone
+from datetime import UTC, date
+
 import pandas as pd
-from deltalake import write_deltalake, WriterProperties
+from deltalake import WriterProperties, write_deltalake
+from faker import Faker
 
 
 def create_test_data():
     fake = Faker(["it_IT", "de-DE", "fr-FR", "en_US"])
     res = []
     for i in range(1, 10000):
-        lat, lon = fake.latlng()
+        _lat, _lon = fake.latlng()
         obj = {
             "id": i,
             "name": fake.name(),
@@ -18,7 +19,7 @@ def create_test_data():
             "inie": fake.pyint(),
             "date": date.fromisoformat(fake.date()),
             "datetime_ntz": fake.date_time(),
-            "datetime_tz": fake.date_time().astimezone(timezone.utc),
+            "datetime_tz": fake.date_time().astimezone(UTC),
         }
         res.append(obj)
     write_deltalake("tests/data/faker", pd.DataFrame(res), writer_properties=WriterProperties(compression="ZSTD"))

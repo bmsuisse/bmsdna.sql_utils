@@ -1,16 +1,19 @@
-from bmsdna.sql_utils.db_io.arrow_utils import to_pylist
-from bmsdna.sql_utils.db_io.sqlschema import get_field_col_definition
-from bmsdna.sql_utils.query import sql_quote_name
-from bmsdna.sql_utils.lake import SQLField
-from typing import TYPE_CHECKING, AsyncIterable
 import json
 import logging
+from collections.abc import AsyncIterable
+from typing import TYPE_CHECKING
+
+from bmsdna.sql_utils.db_io.arrow_utils import to_pylist
+from bmsdna.sql_utils.db_io.sqlschema import get_field_col_definition
+from bmsdna.sql_utils.lake import SQLField
+from bmsdna.sql_utils.query import sql_quote_name
 
 logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
-    from bmsdna.sql_utils.dbapi import Connection
     import pyarrow as pa
+
+    from bmsdna.sql_utils.dbapi import Connection
 
 
 async def insert_into_table_via_json(

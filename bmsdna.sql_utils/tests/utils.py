@@ -1,32 +1,33 @@
 from typing import TYPE_CHECKING
-from polars.testing import assert_frame_equal
+
 import polars as pl
+from polars.testing import assert_frame_equal
 
 from bmsdna.sql_utils.query import sql_quote_value
 
 if TYPE_CHECKING:
     from bmsdna.sql_utils.db_io.source import ImportSource
-    from .conftest import DB_Connection
+    from tests.conftest import DbConnection
 
 
 async def execute_compare(
     *,
     source: "ImportSource",
     keys: list[str],
-    connection: "DB_Connection",
+    connection: "DbConnection",
     delta_path: str,
     target_table: tuple[str, str],
     test_data=True,
 ):
+    import pandas as pd
+
     from bmsdna.sql_utils import insert_into_table
     from bmsdna.sql_utils.db_io.source import forbidden_cols
-    import pandas as pd
-    import os
     from bmsdna.sql_utils.query import sql_quote_name
 
     target_table_sql = sql_quote_name(target_table)
 
-    keys_sql = ", ".join((sql_quote_name(c) for c in keys))
+    keys_sql = ", ".join(sql_quote_name(c) for c in keys)
 
     import duckdb
 
@@ -63,9 +64,8 @@ async def execute_compare(
     else:
         assert df1.shape == df2.shape, "shape must equal"
 
-    with connection.new_connection() as con:
-        with con.cursor() as cur:
-            cur.execute(f"delete from {target_table_sql} where ascii(cast(newid() as varchar(100)))<ascii('A')")
+    with connection.new_connection() as con, con.cursor() as cur:
+        cur.execute(f"delete from {target_table_sql} where ascii(cast(newid() as varchar(100)))<ascii('A')")
 
     await insert_into_table(
         source=source,

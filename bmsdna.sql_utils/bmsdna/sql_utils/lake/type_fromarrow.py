@@ -1,5 +1,5 @@
-from typing import cast, TYPE_CHECKING
-from .types import FieldWithType, SQLField
+from typing import TYPE_CHECKING
+
 import sqlglot.expressions as ex
 
 if TYPE_CHECKING:

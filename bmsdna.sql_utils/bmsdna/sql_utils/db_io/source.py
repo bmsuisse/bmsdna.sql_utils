@@ -1,7 +1,9 @@
-from abc import abstractmethod, ABC
+from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, Mapping, Callable
+from typing import TYPE_CHECKING, Any
+
 import sqlglot.expressions as ex
 
 if TYPE_CHECKING:
@@ -43,13 +45,12 @@ class ImportSource(ABC):
     def get_constant_values(
         self, partition_filter: dict | None, *, select: list[str] | None
     ) -> "Mapping[str, tuple[SQLField, Any]]":
-        from bmsdna.sql_utils.lake.types import FieldWithType
 
         partition_filter = partition_filter or {}
         sc = self.get_schema()
         res: dict[str, tuple[SQLField, Any]] = {}
-        for fn in partition_filter.keys():
-            scf = next((f for f in sc if f.column_name == fn))
+        for fn in partition_filter:
+            scf = next(f for f in sc if f.column_name == fn)
             res[scf.column_name] = (scf, partition_filter[fn])
         for f in sc:
             if (

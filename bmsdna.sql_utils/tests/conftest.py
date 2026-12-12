@@ -1,6 +1,8 @@
-import pytest
-import os
 import logging
+import os
+from pathlib import Path
+
+import pytest
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -8,7 +10,7 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 
-class DB_Connection:
+class DbConnection:
     def __init__(self):
         import logging
 
@@ -17,9 +19,9 @@ class DB_Connection:
         logging.getLogger("tiberius").setLevel(logging.DEBUG)
         import shutil
 
-        if os.path.exists("tests/_data"):
+        if Path("tests/_data").exists():
             shutil.rmtree("tests/_data")
-        os.makedirs("tests/_data", exist_ok=True)
+        Path("tests/_data").mkdir(parents=True, exist_ok=True)
         from bmsdna.sql_utils.query import build_connection_string
 
         conn_str = build_connection_string(
@@ -55,7 +57,7 @@ class DB_Connection:
                     logger.error("Error drop creating db", exc_info=e)
             with conn.cursor() as cursor:
                 cursor.execute(f"USE {self.db_name}")
-            with open("tests/sqls/init.sql", encoding="utf-8-sig") as f:
+            with Path("tests/sqls/init.sql").open(encoding="utf-8-sig") as f:
                 sqls = f.read().replace("\r\n", "\n").split("\nGO\n")
                 for sql in sqls:
                     with conn.cursor() as cursor:
@@ -78,33 +80,32 @@ class DB_Connection:
     def new_connection(self):
         from bmsdna.sql_utils.query import get_connection
 
-        conn = get_connection(self.conn_str, autocommit=True, timeout=20)
-        return conn
+        return get_connection(self.conn_str, autocommit=True, timeout=20)
 
     def close(self):
         from bmsdna.sql_utils.query import get_connection
 
-        with get_connection(self.conn_str_master, autocommit=True) as conn:
-            with conn.cursor() as cursor:
-                try:
-                    cursor.execute(
-                        """DECLARE @kill varchar(8000) = '';  
+        with get_connection(self.conn_str_master, autocommit=True) as conn, conn.cursor() as cursor:
+            try:
+                cursor.execute(
+                    """DECLARE @kill varchar(8000) = '';  
     SELECT @kill = @kill + 'kill ' + CONVERT(varchar(5), session_id) + ';'  
     FROM sys.dm_exec_sessions
     WHERE database_id  = db_id(?)
 
     EXEC(@kill);""",
-                        (self.db_name,),
-                    )
-                    cursor.execute(f" drop DATABASE if exists {self.db_name}")
-                except Exception as e:
-                    logger.error("Error drop creating db", exc_info=e)
+                    (self.db_name,),
+                )
+                cursor.execute(f" drop DATABASE if exists {self.db_name}")
+            except Exception as e:
+                logger.error("Error drop creating db", exc_info=e)
 
 
 @pytest.fixture(scope="session")
 def spawn_sql():
-    import test_server
     import os
+
+    import test_server
 
     if os.getenv("NO_SQL_SERVER", "0") == "1":
         yield None
@@ -117,15 +118,15 @@ def spawn_sql():
 
 @pytest.fixture(scope="session")
 def connection(spawn_sql):
-    c = DB_Connection()
+    c = DbConnection()
     yield c
     c.close()
 
 
 @pytest.fixture(scope="session")
 def spark_session():
-    from pyspark.sql import SparkSession
     from delta import configure_spark_with_delta_pip
+    from pyspark.sql import SparkSession
 
     builder = (
         SparkSession.builder.appName("test_sql_utils")  # type: ignore
@@ -133,15 +134,14 @@ def spark_session():
         .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog")
     )
 
-    spark = configure_spark_with_delta_pip(builder).getOrCreate()
-
-    return spark
+    return configure_spark_with_delta_pip(builder).getOrCreate()
 
 
 @pytest.fixture(scope="session")
 def azurite():
-    import test_server
     import os
+
+    import test_server
 
     if os.getenv("NO_AZURITE_DOCKER", "0") == "1":
         test_server.create_test_blobstorage()

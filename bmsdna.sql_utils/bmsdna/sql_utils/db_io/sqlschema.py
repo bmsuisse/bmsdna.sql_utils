@@ -1,15 +1,18 @@
-from dataclasses import dataclass
-from typing import Callable, Literal, Union, Optional, Any, TYPE_CHECKING, Mapping
 import logging
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Literal
+
+import sqlglot.expressions as ex
+
 from bmsdna.sql_utils.lake import FieldWithType, SQLField
 from bmsdna.sql_utils.query import sql_quote_name, sql_quote_value
-import sqlglot.expressions as ex
 
 if TYPE_CHECKING:
     from bmsdna.sql_utils.dbapi import Connection
 logger = logging.getLogger(__name__)
 
-table_name_type = Union[str, tuple[str, str]]
+table_name_type = str | tuple[str, str]
 
 
 def convert_to_sql_field(field: FieldWithType):
@@ -41,7 +44,7 @@ def get_str_length(field: SQLField | ex.DataType):
         t_zero = t_zero.this
     if not isinstance(t_zero, (float, int, str)):
         t_zero = t_zero.this
-    assert isinstance(t_zero, (float, int, str)), f"cannot get string length from {str(field)}. AST: {repr(field)}"
+    assert isinstance(t_zero, (float, int, str)), f"cannot get string length from {field!s}. AST: {field!r}"
     if isinstance(t_zero, str) and t_zero.upper() == "MAX":
         return -1
     return int(t_zero)
@@ -59,7 +62,7 @@ def get_field_col_definition(
     )
 
 
-def get_sql_type(type_str: str, max_str_length: Optional[int]):
+def get_sql_type(type_str: str, max_str_length: int | None):
     assert type_str not in ["List", "Struct"]
     simple_type_map = {
         "float16": "float",
@@ -101,29 +104,26 @@ def get_sql_type(type_str: str, max_str_length: Optional[int]):
         "date64[day]": "datetime",
         "bigint": "bigint",
     }
-    if type_str.startswith("struct<") or type_str.startswith("list<") or type_str.startswith("array<"):
+    if type_str.startswith(("struct<", "list<", "array<")):
         return "nvarchar(MAX)"  # json-ify-ed
-    elif type_str in ["Utf8", "varchar", "nvarchar", "string", "large_string", "utf8", "large_utf8"]:
+    if type_str in ["Utf8", "varchar", "nvarchar", "string", "large_string", "utf8", "large_utf8"]:
         real_max_length = max_str_length or 4000
         if real_max_length <= 2000:
             real_max_length = real_max_length * 2
         elif real_max_length > 4000:  # need max type
             real_max_length = "MAX"
         return f"nvarchar({real_max_length})"
-    elif type_str.startswith("decimal"):  # types like decimal128(Precision, scale). We assume float is ok
+    if type_str.startswith("decimal"):  # types like decimal128(Precision, scale). We assume float is ok
         normalized = type_str.replace("[", "(")
         scale = int(normalized[normalized.find(",") + 1 :].removesuffix("]").removesuffix(")"))
         return "numeric(38, " + str(scale) + ")"
-    elif type_str in simple_type_map:
+    if type_str in simple_type_map:
         return simple_type_map[type_str]
-    elif type_str.startswith("timestamp[us"):
+    if type_str.startswith(("timestamp[us", "timestamp[ns")):
         return "datetime2"
-    elif type_str.startswith("timestamp[ns"):
-        return "datetime2"
-    elif type_str.startswith("timestamp[ms"):
+    if type_str.startswith("timestamp[ms"):
         return "datetime"
-    else:
-        raise ValueError("Unkown type " + type_str)
+    raise ValueError("Unkown type " + type_str)
 
 
 def get_col_definition(
@@ -135,9 +135,9 @@ def get_col_definition(
     if formula is not None:
         return sql_quote_name(field.column_name) + " AS " + formula
     sql_type = field.data_type.sql("tsql")
-    if sql_type.startswith("varchar") or sql_type.startswith("char"):
+    if sql_type.startswith(("varchar", "char")):
         sql_type = "n" + sql_type  # see https://github.com/tobymao/sqlglot/issues/3381
-    if sql_type.startswith("VARCHAR") or sql_type.startswith("CHAR"):
+    if sql_type.startswith(("VARCHAR", "CHAR")):
         sql_type = "N" + sql_type  # see https://github.com/tobymao/sqlglot/issues/3381
     definit = sql_quote_name(field.column_name) + " " + sql_type + (" NOT NULL" if not nullable else "")
     if default is not None and default.lower() != "null":
@@ -150,22 +150,20 @@ def sql_quote_value_with_type(field: FieldWithType | SQLField, value: Any) -> st
         field = convert_to_sql_field(field)
 
     if value is not None and field.data_type.type in [ex.DataType.Type.BOOLEAN, ex.DataType.Type.BIT]:
-        assert type(value) == bool
-        if value == True:
-            return f"CAST(1 as bit)"
-        else:
-            return f"CAST(0 as bit)"
+        assert type(value) is bool
+        if value:
+            return "CAST(1 as bit)"
+        return "CAST(0 as bit)"
     if value is not None and str(field.data_type.type).lower() in ["string", "int32", "varchar", "int"]:
         return sql_quote_value(value)  # string / int32 are defaults for sql server
     sql_type = field.data_type.sql("tsql")
-    if sql_type.startswith("varchar") or sql_type.startswith("char"):
+    if sql_type.startswith(("varchar", "char")):
         sql_type = "n" + sql_type  # see https://github.com/tobymao/sqlglot/issues/3381
-    if sql_type.startswith("VARCHAR") or sql_type.startswith("CHAR"):
+    if sql_type.startswith(("VARCHAR", "CHAR")):
         sql_type = "n" + sql_type  # see https://github.com/tobymao/sqlglot/issues/3381
     if value is not None:
         return f"CAST({sql_quote_value(value)} as {sql_type})"
-    else:
-        return f"CAST(NULL AS {sql_type})"
+    return f"CAST(NULL AS {sql_type})"
 
 
 def get_sql_for_schema(
@@ -202,7 +200,7 @@ def get_sql_for_schema(
     cols = ", ".join(cols_sql)
     pkdef = ""
     if primary_keys and len(primary_keys) > 0:
-        pkcols = ", ".join((sql_quote_name(n) for n in primary_keys))
+        pkcols = ", ".join(sql_quote_name(n) for n in primary_keys)
         tbl_name_pk = (
             table_name.removeprefix("##") if isinstance(table_name, str) else table_name[0] + "_" + table_name[1]
         )
@@ -237,9 +235,7 @@ def get_raw_type(type: str | ex.DataType | ex.DataType.Type) -> str:
 def col_approx_eq(type1: str, type2: str | ex.DataType | ex.DataType.Type):
     if type1 == type2:
         return True
-    if isinstance(type2, ex.DataType.Type):
-        type2 = str(type2).lower()
-    elif isinstance(type2, ex.DataType):
+    if isinstance(type2, (ex.DataType.Type, ex.DataType)):
         type2 = str(type2).lower()
     if "(" in type1:
         type1 = type1[: type1.find("(")]
@@ -293,9 +289,7 @@ def create_table(
             )
             assert cur.description is not None
             columns = [column[0] for column in cur.description]
-            cols = []
-            for row in cur.fetchall():
-                cols.append(dict(zip(columns, row)))
+            cols = [dict(zip(columns, row, strict=False)) for row in cur.fetchall()]
         if len(cols) > 0:
             col_dict = {col["column_name"].lower(): col for col in cols}
             todos: list[str] = []
@@ -303,7 +297,7 @@ def create_table(
             separate_cursors = False
             for scc in schema:
                 max_len = get_str_length(scc.data_type)
-                existing_col = col_dict.get(scc.column_name.lower(), None)
+                existing_col = col_dict.get(scc.column_name.lower())
                 if existing_col is None:
                     defini = get_field_col_definition(
                         scc,
@@ -322,8 +316,8 @@ def create_table(
 
                 elif (
                     not col_approx_eq(existing_col["data_type"], scc.data_type)
-                    and scc.column_name not in (calculated_values or dict())
-                    and scc.column_name not in (default_values or dict())
+                    and scc.column_name not in (calculated_values or {})
+                    and scc.column_name not in (default_values or {})
                 ):
                     truncate = True
                     separate_cursors = True
@@ -337,8 +331,8 @@ def create_table(
                     and existing_col["max_len"]
                     and max_len > existing_col["max_len"]
                     and existing_col["max_len"] != -1
-                    and scc.column_name not in (calculated_values or dict())
-                    and scc.column_name not in (default_values or dict())
+                    and scc.column_name not in (calculated_values or {})
+                    and scc.column_name not in (default_values or {})
                 ):
                     max_len_str = str(max_len)
                     if (max_len > 4000 and existing_col["data_type"] == "nvarchar") or (
@@ -358,7 +352,7 @@ def create_table(
                     for td in todos:
                         with conn.cursor() as cur:
                             logger.info(f"Executing alter sql: {td}")
-                            from .db_logging import insert_into_log
+                            from bmsdna.sql_utils.db_io.db_logging import insert_into_log
 
                             insert_into_log(conn, table_name, "schema_drift", sql=td)
                             cur.execute(td)
@@ -366,9 +360,8 @@ def create_table(
                     sql = ";\r\n".join(todos)
                     with conn.cursor() as cur:
                         logger.info(f"Executing alter sql: {sql}")
-                        from .db_logging import insert_into_log
+                        from bmsdna.sql_utils.db_io.db_logging import insert_into_log
 
-                        print(sql)
                         insert_into_log(conn, table_name, "schema_drift", sql=sql)
                         cur.execute(sql)
 
@@ -383,7 +376,7 @@ def create_table(
         )
 
         logger.info(f"Executing sql: {sql}")
-        from .db_logging import insert_into_log
+        from bmsdna.sql_utils.db_io.db_logging import insert_into_log
 
         cur.execute(sql)
         if not overwrite:
@@ -409,21 +402,19 @@ def create_table(
 def is_table_empty(
     conn: "Connection",
     table_name: table_name_type,
-    filter: Optional[str],
+    filter: str | None,
 ):
     with conn.cursor() as cur:
         cur.execute("SELECT TOP 1 * FROM " + sql_quote_name(table_name) + f" WHERE {filter or '1=1'}")
         res = cur.fetchall()
-        if len(res) == 0:
-            return True
-        return False
+        return len(res) == 0
 
 
 def get_max_update_col_value(
     conn: "Connection",
     table_name: table_name_type,
     update_col: str,
-    filter: Optional[str],
+    filter: str | None,
 ):
     with conn.cursor() as cur:
         cur.execute(

@@ -1,12 +1,8 @@
-from dataclasses import dataclass
-from typing import Callable, Literal, Union, Optional, Any, TYPE_CHECKING
-import logging
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel
-from bmsdna.sql_utils.query import sql_quote_name, sql_quote_value
 
-
-table_name_type = Union[str, tuple[str, str]]
+table_name_type = str | tuple[str, str]
 
 if TYPE_CHECKING:
     from bmsdna.sql_utils.dbapi import Connection
@@ -51,12 +47,12 @@ class InformationSchemaColInfo(BaseModel):
 
     @property
     def compat_name(self):
-        from ..query import get_compatible_name
+        from bmsdna.sql_utils.query import get_compatible_name
 
         return get_compatible_name(self.column_name)
 
     def as_field_type(self, compat: bool = False):
-        from ..lake.types import FieldWithType, FieldType
+        from bmsdna.sql_utils.lake.types import FieldType, FieldWithType
 
         return FieldWithType(
             name=self.column_name if not compat else self.compat_name,
@@ -125,7 +121,7 @@ SELECT sc.name as schema_name, t.name as table_name, c.name as col_name, c.gener
         assert cur.description is not None
         col_names = [d[0] for d in cur.description]
         for r in res:
-            r_dict = dict(zip(col_names, r))
+            r_dict = dict(zip(col_names, r, strict=False))
             tn = r_dict.pop("TABLE_SCHEMA"), r_dict.pop("TABLE_NAME")
             if tn not in res_dict:
                 res_dict[tn] = []

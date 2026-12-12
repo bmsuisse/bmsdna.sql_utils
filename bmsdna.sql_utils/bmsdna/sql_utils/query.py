@@ -1,10 +1,11 @@
-from typing import Any, Literal, Tuple, TypeAlias, Union, cast, overload, TYPE_CHECKING, Callable
+from collections.abc import Callable
 from datetime import datetime
+from typing import TYPE_CHECKING, Any, Literal, TypeAlias, cast, overload
 
 if TYPE_CHECKING:
     from bmsdna.sql_utils.dbapi import Connection
 
-ConnectionParams: TypeAlias = "Union[str, dict, Callable[[], Connection | str | dict]]"
+ConnectionParams: TypeAlias = "str | dict | Callable[[], Connection | str | dict]"
 
 
 def resolve_connection_params(params: "ConnectionParams | Connection") -> "str | dict | Connection":
@@ -42,7 +43,7 @@ def build_connection_string(dict_dt: dict | str):
 
 QuoteMode: TypeAlias = Literal["ansi", "tsql", "postgres"]
 
-SQLObjectNameType: TypeAlias = Union[str, Tuple[str, str], Tuple[str, str, str]]
+SQLObjectNameType: TypeAlias = str | tuple[str, str] | tuple[str, str, str]
 
 
 def sql_quote_name(inp: SQLObjectNameType, *, mode: QuoteMode = "ansi", compat: bool = False):
@@ -67,15 +68,14 @@ def sql_quote_name(inp: SQLObjectNameType, *, mode: QuoteMode = "ansi", compat: 
         if mode == "postgres":
             return "`" + inp + "`"
         return "[" + inp + "]"
-    elif len(inp) == 3:
+    if len(inp) == 3:
         db = sql_quote_name(inp[0], mode=mode)
         schema_name = sql_quote_name(inp[1], mode=mode)
         tbl_name = sql_quote_name(inp[2], mode=mode)
         return db + "." + schema_name + "." + tbl_name
-    else:
-        schema_name = sql_quote_name(inp[0], mode=mode)
-        tbl_name = sql_quote_name(inp[1], mode=mode)
-        return schema_name + "." + tbl_name
+    schema_name = sql_quote_name(inp[0], mode=mode)
+    tbl_name = sql_quote_name(inp[1], mode=mode)
+    return schema_name + "." + tbl_name
 
 
 def sql_quote_value(vl: Any):
@@ -118,6 +118,5 @@ def get_compatible_name(name: SQLObjectNameType) -> SQLObjectNameType:
         for tr, tv in replace_map.items():
             name = name.replace(tr, tv)
         return name
-    else:
-        assert isinstance(name, tuple)
-        return tuple((get_compatible_name(n) for n in name))  # type: ignore
+    assert isinstance(name, tuple)
+    return tuple(get_compatible_name(n) for n in name)  # type: ignore

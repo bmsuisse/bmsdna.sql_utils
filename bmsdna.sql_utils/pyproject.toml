@@ -15,7 +15,7 @@ lake_api =[
     "aiohttp >=3.8.5,<4",
     "requests >=2.28.0"]
 db-io = [
-    "lakeapi2sql",
+    "lakeapi2sql>=0.11.0",
 ]
 delta = [
     "duckdb >=1.4",
@@ -44,11 +44,51 @@ python-version = "3.11"
 [tool.ty.src]
 include = ["bmsdna"]
 
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
+
 [tool.ruff]
 line-length = 119
+indent-width = 4
+target-version = "py311"
+extend-exclude = ["*.md", ".worktrees", ".claude"]
+
+[tool.ruff.format]
+indent-style = "space"
+quote-style = "double"
+line-ending = "auto"
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "I",   # pycodestyle, pyflakes, isort
+    "UP",            # pyupgrade
+    "B",             # bugbear
+    "SIM", "C4",     # simplifiable code, needless comprehensions/casts
+    "PERF", "FURB",  # needless loops, manual list/dict building
+    "ASYNC",         # blocking calls inside async def
+    "RUF",
+    "N",             # PEP 8 naming
+    "PTH",           # pathlib instead of os.path
+    "TID",           # absolute imports only
+    "RET", "PIE",    # consistent returns, misc simplifications
+    "T20",           # no print()
+    "LOG",           # logging API misuse
+    "DTZ",           # timezone-aware datetimes
+    "FLY",           # f-string instead of str.join on literals
+    "PLE", "PLW",    # pylint errors + warnings
+]
+ignore = ["E501"]  # long SQL string literals: ruff format owns line length, splitting the SQL would only add risk
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.per-file-ignores]
+"test.py" = ["T20"]  # scratch script
 
 [tool.uv]
 native-tls = true
+exclude-newer = "5 days"
+exclude-newer-package = { lakeapi2sql = false }
 keyring-provider = "subprocess"
 
 [[tool.uv.index]]
@@ -64,14 +104,14 @@ packages = [
 
 [dependency-groups]
 dev = [
-    "ty >=0.0.1",
+    "ty>=1.0.0",
     "python-tds >=1.13.0",
     "pydantic >=1.10.0",
     "sqlglot >=20.0.0",
     "pyspark >=3.5.1",
     "pandas >=2.2.2,<3",
     "delta-spark >=3.1.0",
-    "ruff >=0.4.2",
+    "ruff>=0.17.6",
     "pyarrow-stubs>=19.4",
     "arro3-core>=0.5.0",
 ]
@@ -89,5 +129,5 @@ test = [
     "polars>=1.0.0",
     "duckdb >=1.4",
     "deltalake2db >=1.2",
-    "lakeapi2sql",
+    "lakeapi2sql>=0.11.0",
 ]

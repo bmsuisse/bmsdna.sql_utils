@@ -1,17 +1,15 @@
-from datetime import datetime, timezone
-
-from .source import ImportSource, WriteInfo
-import urllib.parse
 import logging
-from bmsdna.sql_utils.lake.types import SQLField
+from typing import TYPE_CHECKING
+
+from bmsdna.sql_utils.db_io.delta_meta import DeltaTableLike, get_arrow_schema, get_last_write_time, load_delta_meta
+from bmsdna.sql_utils.db_io.source import ImportSource, WriteInfo
+from bmsdna.sql_utils.db_io.sqlschema import with_max_str_length
 from bmsdna.sql_utils.lake.type_fromarrow import recursive_get_type
-from bmsdna.sql_utils.query import sql_quote_name, get_connection, resolve_connection_params, ConnectionParams
-from typing import TYPE_CHECKING, Callable
-from .delta_meta import DeltaTableLike, get_arrow_schema, get_last_write_time, load_delta_meta
-from .sqlschema import with_max_str_length
+from bmsdna.sql_utils.lake.types import SQLField
+from bmsdna.sql_utils.query import ConnectionParams, get_connection, resolve_connection_params, sql_quote_name
 
 if TYPE_CHECKING:
-    from bmsdna.sql_utils.dbapi import Connection
+    pass
 logger = logging.getLogger(__name__)
 
 
@@ -39,26 +37,29 @@ class DeltaSource(ImportSource):
         sql = get_sql_for_delta(self.delta_lake, partition_filters, select)
         if sql is not None:
             with duckdb.connect() as con:
-                record_batch_reader = con.execute(sql).to_arrow_reader(self.batch_size)
+                record_batch_reader = con.sql(sql).to_arrow_reader(self.batch_size)
                 assert record_batch_reader is not None
                 table_str = target_table if isinstance(target_table, str) else target_table[0] + "." + target_table[1]
                 conn_str_maybe = resolve_connection_params(connection_string)
 
-                if self.use_json_insert or not (isinstance(conn_str_maybe, str) or isinstance(conn_str_maybe, dict)):
-                    from .json_insert import insert_into_table_via_json_from_batches
+                if self.use_json_insert or not (isinstance(conn_str_maybe, (str, dict))):
+                    from bmsdna.sql_utils.db_io.json_insert import insert_into_table_via_json_from_batches
 
-                    con = None
-                    with get_connection(conn_str_maybe) as con:
+                    with get_connection(conn_str_maybe) as sql_con:
                         schema = self.get_schema()
                         filtered_schema = schema if not select else [f for f in schema if f.column_name in select]
                         await insert_into_table_via_json_from_batches(
-                            reader=record_batch_reader, table_name=target_table, connection=con, schema=filtered_schema
+                            reader=record_batch_reader,
+                            table_name=target_table,
+                            connection=sql_con,
+                            schema=filtered_schema,
                         )
                         col_names = [f.column_name for f in filtered_schema]
-                        con.commit()
+                        sql_con.commit()
                 else:
-                    from bmsdna.sql_utils.query import build_connection_string
                     from lakeapi2sql.bulk_insert import insert_record_batch_to_sql
+
+                    from bmsdna.sql_utils.query import build_connection_string
 
                     connection_string_sql = build_connection_string(conn_str_maybe)
 
@@ -98,7 +99,7 @@ class DeltaSource(ImportSource):
         schema = get_arrow_schema(self.delta_lake)
         sql_lens = []
         length_fields: list[str] = []
-        fields: dict[str, SQLField] = dict()
+        fields: dict[str, SQLField] = {}
         for fieldname in schema.names:
             if fieldname in self.forbidden_cols:
                 continue
@@ -107,8 +108,7 @@ class DeltaSource(ImportSource):
             is_complex = (
                 pa.types.is_list(t)
                 or pa.types.is_large_list(t)
-                or pa.types.is_fixed_size_list(t)
-                and t.value_type is not None
+                or (pa.types.is_fixed_size_list(t) and t.value_type is not None)
             )
             is_string = pa.types.is_string(t) or pa.types.is_large_string(t)
             fields[fieldname] = SQLField(fieldname, recursive_get_type(t, True))
@@ -124,15 +124,14 @@ class DeltaSource(ImportSource):
             if delta_sql is not None:  # if there are no files, we get None
                 sql = delta_sql + "\r\n SELECT " + ", ".join(sql_lens) + " FROM deltasql"
 
-                with duckdb.connect() as con:
-                    with con.cursor() as cur:
-                        cur.execute(sql)
-                        res = cur.fetchone()
-                        assert res is not None
-                        for i, lf in enumerate(length_fields):
-                            fields[lf] = SQLField(
-                                fields[lf].column_name, with_max_str_length(fields[lf].data_type, res[i] or 100)
-                            )
+                with duckdb.connect() as con, con.cursor() as cur:
+                    cur.execute(sql)
+                    res = cur.fetchone()
+                    assert res is not None
+                    for i, lf in enumerate(length_fields):
+                        fields[lf] = SQLField(
+                            fields[lf].column_name, with_max_str_length(fields[lf].data_type, res[i] or 100)
+                        )
 
         self._schema = list(fields.values())
         return self._schema

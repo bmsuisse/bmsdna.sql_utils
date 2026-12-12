@@ -1,46 +1,41 @@
-from dataclasses import dataclass
-from typing import Any, Callable, List, Literal, Optional, TypeVar, TYPE_CHECKING, Mapping
-from typing_extensions import TypedDict, NotRequired
-from bmsdna.sql_utils.lake import FieldWithType, SQLField
-from bmsdna.sql_utils.server_info import DBInfo
-from .db_logging import init_logging, insert_into_log
-from .sqlschema import (
-    create_table,
-    is_table_empty,
-    get_max_update_col_value,
-    CreateTableCallbackParams,
-    sql_quote_value_with_type,
-    get_str_length,
-)
-from bmsdna.sql_utils.query import sql_quote_name, get_connection, sql_quote_value
-from bmsdna.sql_utils.db_io.source import ImportSource
-import uuid
 import logging
+import uuid
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from datetime import datetime
-from bmsdna.sql_utils.db_io.meta_sql_store import set_extended_property, get_extended_property
-from ..case_preserving_set import CasePreservingSet
+from typing import TYPE_CHECKING, Any, Literal, TypeVar
+
+from bmsdna.sql_utils.case_preserving_set import CasePreservingSet
+from bmsdna.sql_utils.db_io.db_logging import init_logging, insert_into_log
+from bmsdna.sql_utils.db_io.meta_sql_store import get_extended_property, set_extended_property
+from bmsdna.sql_utils.db_io.source import ImportSource
+from bmsdna.sql_utils.db_io.sqlschema import (
+    CreateTableCallbackParams,
+    create_table,
+    get_max_update_col_value,
+    get_str_length,
+    is_table_empty,
+    sql_quote_value_with_type,
+)
+from bmsdna.sql_utils.lake import SQLField
+from bmsdna.sql_utils.query import get_connection, sql_quote_name, sql_quote_value
+from bmsdna.sql_utils.server_info import DBInfo
 
 if TYPE_CHECKING:
-    from bmsdna.sql_utils.dbapi import Connection
-    from bmsdna.sql_utils.query import ConnectionParams
-    from bmsdna.sql_utils.db_io.source import WriteInfo
     from asyncio import Task
 
-import sys
+    from bmsdna.sql_utils.db_io.source import WriteInfo
+    from bmsdna.sql_utils.dbapi import Connection
+    from bmsdna.sql_utils.query import ConnectionParams
 
-if sys.version_info < (3, 11, 0):
-    import dateutil.parser
-
-    iso_parse = dateutil.parser.isoparse
-else:
-    iso_parse = datetime.fromisoformat
+iso_parse = datetime.fromisoformat
 logger = logging.getLogger(__name__)
 
 
 is_log_inited = False
 
 
-def _get_filter_sql(partition_filter: Optional[dict], tbl_name: Optional[str] = None):
+def _get_filter_sql(partition_filter: dict | None, tbl_name: str | None = None):
     return (
         " AND ".join(
             [
@@ -55,7 +50,7 @@ def _get_filter_sql(partition_filter: Optional[dict], tbl_name: Optional[str] = 
     )
 
 
-def _str_part_filter(partition_filter: Optional[dict]):
+def _str_part_filter(partition_filter: dict | None):
     return "&".join((k + "=" + str(v) for k, v in partition_filter.items())) if partition_filter else None
 
 
@@ -64,7 +59,7 @@ async def _do_merge(
     target_table: tuple[str, str],
     schema: list[SQLField],
     conn: "Connection",
-    partition_filter: Optional[dict],
+    partition_filter: dict | None,
     primary_keys: list[str],
     connection_string: "ConnectionParams",
     select: list[str] | None,
@@ -91,7 +86,7 @@ async def _do_merge_updatecol(
     target_table: tuple[str, str],
     schema: list[SQLField],
     conn: "Connection",
-    partition_filter: Optional[dict],
+    partition_filter: dict | None,
     primary_keys: list[str],
     update_col: str,
     connection_string: "ConnectionParams",
@@ -117,53 +112,50 @@ async def _do_merge_updatecol(
             after_swap=None,
             temp_mode="global_temp",
         )
-    else:
-        temp_table_name_pk = "##" + target_table[1] + "_" + str(uuid.uuid4()).replace("-", "") + "_pk"
-        temp_table_name_updates = "##" + target_table[1] + "_" + str(uuid.uuid4()).replace("-", "") + "_updates"
-        create_table(
-            temp_table_name_pk,
-            [f for f in schema if f.column_name in primary_keys],
-            conn,
-            [],
-            True,
-            callback=temp_table_callback,
-            default_values=constant_values,
-        )
-        create_table(
-            temp_table_name_updates,
-            schema,
-            conn,
-            [],
-            True,
-            callback=temp_table_callback,
-            default_values=constant_values,
-        )
-        write_info_pk = await source.write_to_sql_server(
-            temp_table_name_pk, connection_string, partition_filter or {}, primary_keys
-        )
+    temp_table_name_pk = "##" + target_table[1] + "_" + str(uuid.uuid4()).replace("-", "") + "_pk"
+    temp_table_name_updates = "##" + target_table[1] + "_" + str(uuid.uuid4()).replace("-", "") + "_updates"
+    create_table(
+        temp_table_name_pk,
+        [f for f in schema if f.column_name in primary_keys],
+        conn,
+        [],
+        True,
+        callback=temp_table_callback,
+        default_values=constant_values,
+    )
+    create_table(
+        temp_table_name_updates,
+        schema,
+        conn,
+        [],
+        True,
+        callback=temp_table_callback,
+        default_values=constant_values,
+    )
+    await source.write_to_sql_server(temp_table_name_pk, connection_string, partition_filter or {}, primary_keys)
 
-        write_info_updates = await source.write_to_sql_server(
-            temp_table_name_updates, connection_string, (partition_filter or {}) | {update_col + "_gte": vl}, select
-        )
-        exclude_cols = [f.column_name for f in schema if (get_str_length(f.data_type) or 0) > 8000]
-        await execute_merge(
-            conn,
-            target_table,
-            write_info_updates,
-            partition_filter,
-            primary_keys,
-            incl_delete=False,
-            exclude_compare_cols=exclude_cols,
-        )
-        conn.commit()
-        filter_sql = _get_filter_sql(partition_filter, "trg") or "1=1"
-        some_pk = primary_keys[0]
-        pk_eq = " AND ".join(("src." + sql_quote_name(pk) + "=trg." + sql_quote_name(pk) for pk in primary_keys))
-        delete_stmt = f"DELETE trg FROM {sql_quote_name(target_table)} trg LEFT JOIN {temp_table_name_pk} src ON {pk_eq} WHERE {filter_sql} AND src.{sql_quote_name(some_pk)} is null"
-        with conn.cursor() as cur:
-            cur.execute(delete_stmt)
-        conn.commit()
-        return [temp_table_name_pk, temp_table_name_updates]
+    write_info_updates = await source.write_to_sql_server(
+        temp_table_name_updates, connection_string, (partition_filter or {}) | {update_col + "_gte": vl}, select
+    )
+    exclude_cols = [f.column_name for f in schema if (get_str_length(f.data_type) or 0) > 8000]
+    await execute_merge(
+        conn,
+        target_table,
+        write_info_updates,
+        partition_filter,
+        primary_keys,
+        incl_delete=False,
+        exclude_compare_cols=exclude_cols,
+    )
+    conn.commit()
+    filter_sql = _get_filter_sql(partition_filter, "trg") or "1=1"
+    some_pk = primary_keys[0]
+    pk_eq = " AND ".join("src." + sql_quote_name(pk) + "=trg." + sql_quote_name(pk) for pk in primary_keys)
+    delete_stmt = f"DELETE trg FROM {sql_quote_name(target_table)} trg LEFT JOIN {temp_table_name_pk} src ON {pk_eq} WHERE {filter_sql} AND src.{sql_quote_name(some_pk)} is null"
+    with conn.cursor() as cur:
+        cur.execute(delete_stmt)
+    conn.commit()
+    return [temp_table_name_pk, temp_table_name_updates]
 
 
 FULL_TEMP_MODES = Literal["global_temp", "table_swap"]
@@ -173,7 +165,7 @@ FULL_TEMP_MODES = Literal["global_temp", "table_swap"]
 class AfterSwapParams:
     target_table: tuple[str, str]
     conn: "Connection"
-    partition_filter: Optional[dict]
+    partition_filter: dict | None
     table_per_partition: bool = False
 
 
@@ -183,7 +175,7 @@ async def _do_full_load(
     target_table: tuple[str, str],
     schema: list[SQLField],
     conn: "Connection",
-    partition_filter: Optional[dict],
+    partition_filter: dict | None,
     connection_string: "ConnectionParams",
     is_empty: bool,
     table_per_partition: bool,
@@ -196,7 +188,7 @@ async def _do_full_load(
     if is_empty:  # insert directly
         await source.write_to_sql_server(target_table, connection_string, partition_filter, select)
         return []
-    elif temp_mode == "table_swap":
+    if temp_mode == "table_swap":
         temp_table_name = (target_table[0], target_table[1] + "_staging4fl")
         create_table(
             temp_table_name,
@@ -210,7 +202,7 @@ async def _do_full_load(
         select_4_insert = select
         if constant_values:
             select_4_insert = select or [f.column_name for f in schema]
-            select_4_insert = [s for s in select_4_insert if s not in constant_values.keys()]
+            select_4_insert = [s for s in select_4_insert if s not in constant_values]
         write_info = await source.write_to_sql_server(
             temp_table_name, connection_string, partition_filter, select_4_insert
         )
@@ -222,25 +214,24 @@ async def _do_full_load(
             for a in after_swap:
                 a(AfterSwapParams(target_table, conn, partition_filter, table_per_partition))
         return []
-    else:
-        temp_table_name = "##" + target_table[1] + "_" + str(uuid.uuid4()).replace("-", "")
-        create_table(
-            temp_table_name,
-            schema,
-            conn,
-            primary_keys=[],
-            overwrite=True,
-            callback=temp_table_callback,
-            default_values=constant_values,
-        )
-        select_4_insert = select
-        if constant_values:
-            select_4_insert = select or [f.column_name for f in schema]
-            select_4_insert = [s for s in select_4_insert if s not in constant_values.keys()]
-        write_info = await source.write_to_sql_server(
-            temp_table_name, connection_string, partition_filter, select_4_insert
-        )
-        execute_full_load(conn, target_table, write_info, partition_filter)
+    temp_table_name = "##" + target_table[1] + "_" + str(uuid.uuid4()).replace("-", "")
+    create_table(
+        temp_table_name,
+        schema,
+        conn,
+        primary_keys=[],
+        overwrite=True,
+        callback=temp_table_callback,
+        default_values=constant_values,
+    )
+    select_4_insert = select
+    if constant_values:
+        select_4_insert = select or [f.column_name for f in schema]
+        select_4_insert = [s for s in select_4_insert if s not in constant_values]
+    write_info = await source.write_to_sql_server(
+        temp_table_name, connection_string, partition_filter, select_4_insert
+    )
+    execute_full_load(conn, target_table, write_info, partition_filter)
     return [temp_table_name]
 
 
@@ -249,11 +240,11 @@ async def insert_into_table_partition(
     source: ImportSource,
     target_table: tuple[str, str],
     connection: "ConnectionParams",
-    partition_filter: Optional[dict],
+    partition_filter: dict | None,
     schema: list[SQLField],
     primary_keys: list[str] | None,
-    update_col: Optional[str],
-    select: Optional[list[str]],
+    update_col: str | None,
+    select: list[str] | None,
     skip_create_table=False,
     constant_values: Mapping[str, tuple[SQLField, Any]] | None = None,
     calculated_values: Mapping[str, str] | None = None,
@@ -363,19 +354,19 @@ def execute_full_load(
     conn: "Connection",
     sql_table_name: tuple[str, str],
     source_info: "WriteInfo",
-    partition_filter: Optional[dict],
+    partition_filter: dict | None,
 ):
     partition_filter_str = _str_part_filter(partition_filter)
     cols_sql = ", ".join([sql_quote_name(cn) for cn in source_info.column_names])
     filter_sql = _get_filter_sql(partition_filter)
-    deleteStmt = (
+    delete_stmt = (
         f"DELETE FROM {sql_quote_name(sql_table_name)} WHERE {filter_sql}"
         if partition_filter
         else "TRUNCATE TABLE " + sql_quote_name(sql_table_name)
     )
     sql = f"""SET XACT_ABORT ON; 
                         BEGIN TRANSACTION;
-                        {deleteStmt}
+                        {delete_stmt}
                         INSERT INTO {sql_quote_name(sql_table_name)}({cols_sql})
                         SELECT {cols_sql} FROM {sql_quote_name(source_info.table_name)}
                         COMMIT TRANSACTION
@@ -390,11 +381,11 @@ async def execute_merge(
     conn: "Connection",
     sql_table_name: tuple[str, str],
     source_info: "WriteInfo",
-    partition_filter: Optional[dict],
-    primary_keys: List[str],
+    partition_filter: dict | None,
+    primary_keys: list[str],
     *,
     incl_delete: bool,
-    exclude_compare_cols: Optional[List[str]] = None,
+    exclude_compare_cols: list[str] | None = None,
 ):
     partition_filter_str = _str_part_filter(partition_filter)
     exclude_compare_cols = exclude_compare_cols or []
@@ -407,9 +398,9 @@ async def execute_merge(
         ["trg." + sql_quote_name(cn) for cn in source_info.column_names if cn not in exclude_compare_cols]
     )
     filter_sql_trg = _get_filter_sql(partition_filter, "trg") or "1=1"
-    pk_eq = " AND ".join(("src." + sql_quote_name(pk) + "=trg." + sql_quote_name(pk) for pk in primary_keys))
+    pk_eq = " AND ".join("src." + sql_quote_name(pk) + "=trg." + sql_quote_name(pk) for pk in primary_keys)
     update_cols = ",\r\n\t ".join(
-        ("trg." + sql_quote_name(cn) + "=src." + sql_quote_name(cn) for cn in source_info.column_names)
+        "trg." + sql_quote_name(cn) + "=src." + sql_quote_name(cn) for cn in source_info.column_names
     )
     delete_stuff = f"WHEN NOT MATCHED BY SOURCE AND {filter_sql_trg} THEN DELETE" if incl_delete else ""
     sql = f"""SET XACT_ABORT ON; 
@@ -437,7 +428,7 @@ async def execute_merge(
 
 def _part_tbl(part_values: Mapping):
     if len(part_values) == 1:
-        return "_" + str(list(part_values.values())[0])
+        return "_" + str(next(iter(part_values.values())))
     sorted_items = sorted(part_values.items(), key=lambda x: x[0])  # sort keys alphabetically
     return "_" + "_".join(str(v) for _, v in sorted_items)
 
@@ -454,7 +445,7 @@ def _make_list(x: T | list[T] | None) -> list[T] | None:
 def _get_select(c: str, constant_values: Mapping, calculated_columns: Mapping):
     if c not in constant_values and c not in calculated_columns:
         return sql_quote_name(c)
-    if c in constant_values.keys():
+    if c in constant_values:
         return f"{sql_quote_value_with_type(*constant_values[c])} as {sql_quote_name(c)}"
     return calculated_columns[c] + " as  " + sql_quote_name(c)
 
@@ -466,7 +457,7 @@ async def has_delta(
 ):
     owns_conn = False
     try:
-        if isinstance(connection, str) or isinstance(connection, dict):
+        if isinstance(connection, (str, dict)):
             connection = get_connection(connection)
             owns_conn = True
         mod_date = source.get_last_change_date()
@@ -477,9 +468,8 @@ async def has_delta(
                 if dt >= mod_date:
                     return False
     finally:
-        if owns_conn:
-            if not isinstance(connection, str) and not isinstance(connection, dict):
-                connection.close()
+        if owns_conn and not isinstance(connection, str) and not isinstance(connection, dict):
+            connection.close()
     return True
 
 
@@ -488,8 +478,8 @@ async def _execute(
     connection_string: "ConnectionParams",
     target_table: tuple[str, str],
     primary_keys: list[str] | None = None,
-    update_col: Optional[str] = None,
-    select: Optional[list[str]] = None,
+    update_col: str | None = None,
+    select: list[str] | None = None,
     table_per_partition=False,
     after_swap: list[Callable[[AfterSwapParams], Any]] | Callable[[AfterSwapParams], Any] | None = None,
     temp_full_mode: FULL_TEMP_MODES | None = None,
@@ -503,7 +493,7 @@ async def _execute(
     await_partitions=True,
     force=False,
 ):
-    calculated_columns = calculated_columns or dict()
+    calculated_columns = calculated_columns or {}
     part_values = source.get_partition_values()
     schema = source.get_schema()
     mod_date = source.get_last_change_date()
@@ -521,14 +511,14 @@ async def _execute(
         table_sql: list[str] = []
         if table_per_partition:
             all_cols = CasePreservingSet(select or [f.column_name for f in schema])
-            for k in calculated_columns.keys():
+            for k in calculated_columns:
                 all_cols.add(k)
-            for k in part_values[0].keys():
+            for k in part_values[0]:
                 all_cols.add(k)
         else:
             all_cols = CasePreservingSet()
         first = True
-        proms: "list[Task]" = []
+        proms: list[Task] = []
         for item in part_values:
             target_table_part = target_table
             constant_values = source.get_constant_values(item, select=select)
@@ -543,7 +533,7 @@ async def _execute(
                 select = select or [
                     f.column_name
                     for f in schema
-                    if f.column_name not in constant_values.keys() and f.column_name not in calculated_columns.keys()
+                    if f.column_name not in constant_values and f.column_name not in calculated_columns
                 ]
                 table_sql.append(sql)
             prom = insert_into_table_partition(
@@ -597,7 +587,7 @@ async def _execute(
 
         logger.info(f"Starting load into table {target_table}. No partitions")
 
-        select = select or [f.column_name for f in schema if f.column_name not in constant_values.keys()]
+        select = select or [f.column_name for f in schema if f.column_name not in constant_values]
         await insert_into_table_partition(
             target_table=target_table,
             source=source,
@@ -632,8 +622,8 @@ async def insert_into_table(
     connection_string: "ConnectionParams",
     target_table: tuple[str, str],
     primary_keys: list[str] | None = None,
-    update_col: Optional[str] = None,
-    select: Optional[list[str]] = None,
+    update_col: str | None = None,
+    select: list[str] | None = None,
     table_per_partition=False,
     after_swap: list[Callable[[AfterSwapParams], Any]] | Callable[[AfterSwapParams], Any] | None = None,
     temp_full_mode: FULL_TEMP_MODES | None = None,

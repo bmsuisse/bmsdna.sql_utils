@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
-from ..query import sql_quote_name, SQLObjectNameType
+
+from bmsdna.sql_utils.query import SQLObjectNameType, sql_quote_name
 
 if TYPE_CHECKING:
     from bmsdna.sql_utils.dbapi import Connection

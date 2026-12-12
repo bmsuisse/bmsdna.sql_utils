@@ -1,21 +1,23 @@
+import logging
+import os
 from pathlib import Path
-import docker
-from docker.models.containers import Container
 from time import sleep
 from typing import cast
+
+import docker
 import docker.errors
-import os
+from docker.models.containers import Container
+
+logger = logging.getLogger(__name__)
 
 
 def _getenvs():
-    envs = dict()
-    with open("test_server/sql_docker.env", "r") as f:
+    with Path("test_server/sql_docker.env").open() as f:
         lines = f.readlines()
-        envs = {
+        return {
             item[0].strip(): item[1].strip()
             for item in [line.split("=") for line in lines if len(line.strip()) > 0 and not line.startswith("#")]
         }
-    return envs
 
 
 def start_mssql_server() -> Container:
@@ -25,8 +27,7 @@ def start_mssql_server() -> Container:
         m = cast(Container, client.containers.get("test4sql_odbc2deltalake"))
         if m.status == "running":
             return m
-        else:
-            sql_server = m
+        sql_server = m
     except docker.errors.NotFound:
         pass
 
@@ -44,9 +45,9 @@ def start_mssql_server() -> Container:
         )  # type: ignore
     assert sql_server is not None
     sql_server.start()
-    print(sql_server.status)
+    logger.info(sql_server.status)
     sleep(15)
-    print("Successfully created sql container...")
+    logger.info("Successfully created sql container...")
     return sql_server
 
 
@@ -74,9 +75,8 @@ def start_azurite() -> Container:
         if m.status == "running":
             create_test_blobstorage()
             return m
-        else:
-            azurite_server = m
-    except docker.errors.NotFound as err:
+        azurite_server = m
+    except docker.errors.NotFound:
         pass
 
     if azurite_server is None:
@@ -88,8 +88,8 @@ def start_azurite() -> Container:
         )  # type: ignore
     assert azurite_server is not None
     azurite_server.start()
-    print(azurite_server.status)
+    logger.info(azurite_server.status)
     sleep(20)
     create_test_blobstorage()
-    print("Successfully created azurite container...")
+    logger.info("Successfully created azurite container...")
     return azurite_server
