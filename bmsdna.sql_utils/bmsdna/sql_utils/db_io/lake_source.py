@@ -1,6 +1,6 @@
 from bmsdna.sql_utils.db_io.source import WriteInfo
 from bmsdna.sql_utils.lake.lake_meta import get_metadata
-from bmsdna.sql_utils.lake.types import FieldWithType, LakeMetadata, SQLField
+from bmsdna.sql_utils.lake.types import LakeMetadata, SQLField
 from .source import ImportSource
 import os
 import urllib.parse
@@ -8,11 +8,10 @@ from bmsdna.sql_utils.query import build_connection_string, get_connection, reso
 from .sqlschema import convert_to_sql_field
 import logging
 from datetime import datetime
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     import aiohttp
-    from bmsdna.sql_utils.dbapi import Connection
 
 logger = logging.getLogger(__name__)
 

@@ -1,4 +1,3 @@
-from typing_extensions import TypedDict, NotRequired
 from typing import Optional, Tuple
 import os
 import requests
@@ -33,7 +32,7 @@ def get_metadata(tag_name: str, lake_table_name: str, auth: Tuple[str, str], par
             auth=auth,
         )
         jsd: LakeMetadata = r.json()
-    except requests.exceptions.HTTPError as e:
+    except requests.exceptions.HTTPError:
         if "$engine" not in (params or {}):
             r = make_lake_api_request(
                 tag_name + "/" + lake_table_name + "/metadata_detail",

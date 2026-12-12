@@ -1,14 +1,12 @@
-from datetime import datetime, timezone
+from datetime import datetime
 
 from .source import ImportSource, WriteInfo
-import urllib.parse
 from bmsdna.sql_utils.query import build_connection_string
 import logging
 from bmsdna.sql_utils.lake.types import SQLField
-from bmsdna.sql_utils.lake.type_fromarrow import recursive_get_type
 from bmsdna.sql_utils.query import get_connection, resolve_connection_params
 from typing import TYPE_CHECKING
-from .sqlschema import with_max_str_length, get_str_length
+from .sqlschema import with_max_str_length
 import sqlglot.expressions as ex
 
 if TYPE_CHECKING:

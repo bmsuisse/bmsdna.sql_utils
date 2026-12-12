@@ -1,9 +1,6 @@
-from dataclasses import dataclass
-from typing import Callable, Literal, Union, Optional, Any, TYPE_CHECKING
-import logging
+from typing import Literal, Union, TYPE_CHECKING
 
 from pydantic import BaseModel
-from bmsdna.sql_utils.query import sql_quote_name, sql_quote_value
 
 
 table_name_type = Union[str, tuple[str, str]]

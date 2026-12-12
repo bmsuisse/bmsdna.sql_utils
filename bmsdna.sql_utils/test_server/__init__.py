@@ -1,4 +1,3 @@
-from pathlib import Path
 import docker
 from docker.models.containers import Container
 from time import sleep
@@ -76,7 +75,7 @@ def start_azurite() -> Container:
             return m
         else:
             azurite_server = m
-    except docker.errors.NotFound as err:
+    except docker.errors.NotFound:
         pass
 
     if azurite_server is None:

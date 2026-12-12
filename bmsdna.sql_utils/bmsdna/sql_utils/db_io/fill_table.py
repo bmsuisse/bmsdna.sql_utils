@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from typing import Any, Callable, List, Literal, Optional, TypeVar, TYPE_CHECKING, Mapping
-from typing_extensions import TypedDict, NotRequired
-from bmsdna.sql_utils.lake import FieldWithType, SQLField
+from bmsdna.sql_utils.lake import SQLField
 from bmsdna.sql_utils.server_info import DBInfo
 from .db_logging import init_logging, insert_into_log
 from .sqlschema import (
@@ -138,7 +137,7 @@ async def _do_merge_updatecol(
             callback=temp_table_callback,
             default_values=constant_values,
         )
-        write_info_pk = await source.write_to_sql_server(
+        await source.write_to_sql_server(
             temp_table_name_pk, connection_string, partition_filter or {}, primary_keys
         )
 

@@ -1,6 +1,5 @@
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Protocol, TypeAlias
-from contextlib import closing
 
 if TYPE_CHECKING:
     import mssql_python

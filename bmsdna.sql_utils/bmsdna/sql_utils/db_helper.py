@@ -37,7 +37,7 @@ def execute_proc_with_results(
         args = list(arg_dict.items()) if arg_dict else []
         strSQL = get_proc_exec_sql(name, args, st)
         prmValues = tuple([value for (_, value) in args])
-        r = cur.execute(
+        cur.execute(
             strSQL,
             prmValues,
         )
@@ -61,7 +61,7 @@ def execute_proc_with_single_result(
         args = list(arg_dict.items()) if arg_dict else []
         strSQL = get_proc_exec_sql(name, args, st)
         prmValues = tuple([value for (_, value) in args])
-        r = cur.execute(
+        cur.execute(
             strSQL,
             prmValues,
         )

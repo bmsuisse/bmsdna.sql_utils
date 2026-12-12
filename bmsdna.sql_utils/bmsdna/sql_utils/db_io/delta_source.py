@@ -1,17 +1,15 @@
-from datetime import datetime, timezone
 
 from .source import ImportSource, WriteInfo
-import urllib.parse
 import logging
 from bmsdna.sql_utils.lake.types import SQLField
 from bmsdna.sql_utils.lake.type_fromarrow import recursive_get_type
 from bmsdna.sql_utils.query import sql_quote_name, get_connection, resolve_connection_params, ConnectionParams
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING
 from .delta_meta import DeltaTableLike, get_arrow_schema, get_last_write_time, load_delta_meta
 from .sqlschema import with_max_str_length
 
 if TYPE_CHECKING:
-    from bmsdna.sql_utils.dbapi import Connection
+    pass
 logger = logging.getLogger(__name__)
 
 

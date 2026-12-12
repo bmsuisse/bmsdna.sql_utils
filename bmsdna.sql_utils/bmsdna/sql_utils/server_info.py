@@ -91,7 +91,7 @@ class DBInfo:
             with conn.cursor() as cur:
                 cur.execute(_wait_for_sku_sql(azure_sku))
                 cur.fetchall()
-        except Exception as e:
+        except Exception:
             import time
 
             time.sleep(3)

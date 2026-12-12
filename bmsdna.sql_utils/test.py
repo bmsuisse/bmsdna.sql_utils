@@ -1,4 +1,3 @@
-import sqlglot
 from deltalake2db import duckdb_create_view_for_delta, polars_scan_delta
 import duckdb
 import polars as pl

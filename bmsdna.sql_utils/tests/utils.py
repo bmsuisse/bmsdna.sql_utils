@@ -21,7 +21,6 @@ async def execute_compare(
     from bmsdna.sql_utils import insert_into_table
     from bmsdna.sql_utils.db_io.source import forbidden_cols
     import pandas as pd
-    import os
     from bmsdna.sql_utils.query import sql_quote_name
 
     target_table_sql = sql_quote_name(target_table)

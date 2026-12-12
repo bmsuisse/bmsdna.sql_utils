@@ -1,5 +1,5 @@
 from faker import Faker
-from datetime import date, datetime, timezone
+from datetime import date, timezone
 import pandas as pd
 from deltalake import write_deltalake, WriterProperties
 

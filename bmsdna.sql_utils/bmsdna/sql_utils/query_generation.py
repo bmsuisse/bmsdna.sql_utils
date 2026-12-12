@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Sequence, Any, TypeVar
+from typing import Sequence, Any
 import sqlglot.expressions as ex
 
 

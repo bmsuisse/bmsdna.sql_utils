@@ -1,15 +1,12 @@
-from datetime import datetime, timezone
 
 from .source import ImportSource, WriteInfo
-import urllib.parse
 from bmsdna.sql_utils.query import get_connection, resolve_connection_params
 import logging
-from bmsdna.sql_utils.lake.types import FieldWithType, SQLField
+from bmsdna.sql_utils.lake.types import SQLField
 from bmsdna.sql_utils.lake.type_fromarrow import recursive_get_type
-from bmsdna.sql_utils.query import sql_quote_name
 from .delta_meta import DeltaTableLike, get_arrow_schema, get_last_write_time, load_delta_meta
 from .sqlschema import with_max_str_length
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from bmsdna.sql_utils.query import ConnectionParams
@@ -35,7 +32,6 @@ class DeltaPolarsSource(ImportSource):
         partition_filters: dict | None,
         select: list[str] | None = None,
     ) -> WriteInfo:
-        import polars
         from deltalake2db import polars_scan_delta
 
         df = polars_scan_delta(self.delta_lake, conditions=partition_filters).collect()
