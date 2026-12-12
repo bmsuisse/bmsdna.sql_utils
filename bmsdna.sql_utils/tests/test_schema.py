@@ -1,7 +1,8 @@
-from bmsdna.sql_utils.db_io.sqlschema import get_sql_for_schema
-from bmsdna.sql_utils.lake.types import SQLField
 import sqlglot
 import sqlglot.expressions as exp
+
+from bmsdna.sql_utils.db_io.sqlschema import get_sql_for_schema
+from bmsdna.sql_utils.lake.types import SQLField
 
 
 def test_schema_with_calc():

@@ -1,5 +1,6 @@
 from pathlib import Path
-from typing import Sequence, Any
+from typing import Any, Sequence
+
 import sqlglot.expressions as ex
 
 

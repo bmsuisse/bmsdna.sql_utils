@@ -1,11 +1,13 @@
-from .source import ImportSource, WriteInfo
-from bmsdna.sql_utils.query import get_connection, resolve_connection_params
 import logging
-from bmsdna.sql_utils.lake.types import SQLField
-from bmsdna.sql_utils.lake.type_fromarrow import recursive_get_type
-from .delta_meta import DeltaTableLike, get_arrow_schema, get_last_write_time, load_delta_meta
-from .sqlschema import with_max_str_length
 from typing import TYPE_CHECKING
+
+from bmsdna.sql_utils.lake.type_fromarrow import recursive_get_type
+from bmsdna.sql_utils.lake.types import SQLField
+from bmsdna.sql_utils.query import get_connection, resolve_connection_params
+
+from .delta_meta import DeltaTableLike, get_arrow_schema, get_last_write_time, load_delta_meta
+from .source import ImportSource, WriteInfo
+from .sqlschema import with_max_str_length
 
 if TYPE_CHECKING:
     from bmsdna.sql_utils.query import ConnectionParams
@@ -60,8 +62,9 @@ class DeltaPolarsSource(ImportSource):
                 con.commit()
 
         else:
-            from bmsdna.sql_utils.query import build_connection_string
             from lakeapi2sql.bulk_insert import insert_record_batch_to_sql
+
+            from bmsdna.sql_utils.query import build_connection_string
 
             connection_string_sql = build_connection_string(conn_str_maybe)
 

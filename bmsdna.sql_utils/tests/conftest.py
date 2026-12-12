@@ -1,6 +1,7 @@
-import pytest
-import os
 import logging
+import os
+
+import pytest
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -103,8 +104,9 @@ class DB_Connection:
 
 @pytest.fixture(scope="session")
 def spawn_sql():
-    import test_server
     import os
+
+    import test_server
 
     if os.getenv("NO_SQL_SERVER", "0") == "1":
         yield None
@@ -124,8 +126,8 @@ def connection(spawn_sql):
 
 @pytest.fixture(scope="session")
 def spark_session():
-    from pyspark.sql import SparkSession
     from delta import configure_spark_with_delta_pip
+    from pyspark.sql import SparkSession
 
     builder = (
         SparkSession.builder.appName("test_sql_utils")  # type: ignore
@@ -140,8 +142,9 @@ def spark_session():
 
 @pytest.fixture(scope="session")
 def azurite():
-    import test_server
     import os
+
+    import test_server
 
     if os.getenv("NO_AZURITE_DOCKER", "0") == "1":
         test_server.create_test_blobstorage()

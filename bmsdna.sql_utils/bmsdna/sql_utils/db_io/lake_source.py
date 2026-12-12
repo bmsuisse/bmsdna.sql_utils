@@ -1,14 +1,16 @@
+import logging
+import os
+import urllib.parse
+from datetime import datetime
+from typing import TYPE_CHECKING
+
 from bmsdna.sql_utils.db_io.source import WriteInfo
 from bmsdna.sql_utils.lake.lake_meta import get_metadata
 from bmsdna.sql_utils.lake.types import LakeMetadata, SQLField
+from bmsdna.sql_utils.query import ConnectionParams, build_connection_string, get_connection, resolve_connection_params
+
 from .source import ImportSource
-import os
-import urllib.parse
-from bmsdna.sql_utils.query import build_connection_string, get_connection, resolve_connection_params, ConnectionParams
 from .sqlschema import convert_to_sql_field
-import logging
-from datetime import datetime
-from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     import aiohttp
@@ -93,8 +95,9 @@ class LakeSource(ImportSource):
         # r = make_lake_api_request(url_part, filters, format="arrow-stream", auth=lake_api_auth)
         conn_str_maybe = resolve_connection_params(connection_string)
         if self.use_json_insert or (not isinstance(conn_str_maybe, str) and not isinstance(conn_str_maybe, dict)):
-            from .json_insert import insert_into_table_via_json
             import aiohttp
+
+            from .json_insert import insert_into_table_via_json
 
             with get_connection(conn_str_maybe) as con:
                 schema = self.get_schema()

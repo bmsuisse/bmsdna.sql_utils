@@ -1,5 +1,5 @@
-from typing import Any, Literal, Tuple, TypeAlias, Union, cast, overload, TYPE_CHECKING, Callable
 from datetime import datetime
+from typing import TYPE_CHECKING, Any, Callable, Literal, Tuple, TypeAlias, Union, cast, overload
 
 if TYPE_CHECKING:
     from bmsdna.sql_utils.dbapi import Connection

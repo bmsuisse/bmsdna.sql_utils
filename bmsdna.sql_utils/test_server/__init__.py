@@ -1,9 +1,10 @@
-import docker
-from docker.models.containers import Container
+import os
 from time import sleep
 from typing import cast
+
+import docker
 import docker.errors
-import os
+from docker.models.containers import Container
 
 
 def _getenvs():

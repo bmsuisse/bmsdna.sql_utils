@@ -1,7 +1,6 @@
-from typing import Literal, Union, TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal, Union
 
 from pydantic import BaseModel
-
 
 table_name_type = Union[str, tuple[str, str]]
 
@@ -53,7 +52,7 @@ class InformationSchemaColInfo(BaseModel):
         return get_compatible_name(self.column_name)
 
     def as_field_type(self, compat: bool = False):
-        from ..lake.types import FieldWithType, FieldType
+        from ..lake.types import FieldType, FieldWithType
 
         return FieldWithType(
             name=self.column_name if not compat else self.compat_name,

@@ -1,11 +1,12 @@
+from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple, TypeVar, Union
+
+from typing_extensions import LiteralString
 
 from bmsdna.sql_utils.dbapi import Connection
 from bmsdna.sql_utils.query import SQLObjectNameType
 from bmsdna.sql_utils.result import make_class_from_cursor
 from bmsdna.sql_utils.sql_gen import get_param_style, get_proc_exec_sql
-from typing_extensions import LiteralString
-from dataclasses import dataclass
 
 SomeDataClass = TypeVar("SomeDataClass")
 Row = Tuple

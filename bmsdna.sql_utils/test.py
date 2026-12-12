@@ -1,7 +1,7 @@
-from deltalake2db import duckdb_create_view_for_delta, polars_scan_delta
 import duckdb
 import polars as pl
 import sqlglot.expressions as ex
+from deltalake2db import duckdb_create_view_for_delta, polars_scan_delta
 
 print(repr(ex.DataType.build("string", dialect="spark")))
 

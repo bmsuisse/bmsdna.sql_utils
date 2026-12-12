@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
+
 from .query import sql_quote_name
 
 if TYPE_CHECKING:

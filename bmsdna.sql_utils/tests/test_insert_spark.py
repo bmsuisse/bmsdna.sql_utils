@@ -1,15 +1,18 @@
 from typing import TYPE_CHECKING
+
 import pytest
 
 if TYPE_CHECKING:
-    from .conftest import DB_Connection
     from pyspark.sql import SparkSession
+
+    from .conftest import DB_Connection
 
 
 @pytest.mark.asyncio
 async def test_insert_user2(connection: "DB_Connection", spark_session: "SparkSession"):
-    from bmsdna.sql_utils.db_io.source_spark import SourceSpark
     import os
+
+    from bmsdna.sql_utils.db_io.source_spark import SourceSpark
 
     df = spark_session.sql(
         f'select * from delta.`{os.path.abspath("tests/data/user2")}` order by "User_-_iD", __timestamp'
@@ -29,8 +32,9 @@ async def test_insert_user2(connection: "DB_Connection", spark_session: "SparkSe
 
 @pytest.mark.asyncio
 async def test_insert_user2_json(connection: "DB_Connection", spark_session: "SparkSession"):
-    from bmsdna.sql_utils.db_io.source_spark import SourceSpark
     import os
+
+    from bmsdna.sql_utils.db_io.source_spark import SourceSpark
 
     df = spark_session.sql(
         f'select * from delta.`{os.path.abspath("tests/data/user2")}` order by "User_-_iD", __timestamp'
@@ -52,8 +56,9 @@ async def test_insert_user2_json(connection: "DB_Connection", spark_session: "Sp
 @pytest.mark.asyncio
 # @pytest.mark.skip("invalid characters, must be fixed in lakeapi2sql")
 async def test_insert_faker(connection: "DB_Connection", spark_session: "SparkSession"):
-    from bmsdna.sql_utils.db_io.source_spark import SourceSpark
     import os
+
+    from bmsdna.sql_utils.db_io.source_spark import SourceSpark
 
     df = spark_session.sql(f"select * from delta.`{os.path.abspath('tests/data/faker')}`")
 
@@ -73,8 +78,9 @@ async def test_insert_faker(connection: "DB_Connection", spark_session: "SparkSe
 
 @pytest.mark.asyncio
 async def test_insert_faker_json(connection: "DB_Connection", spark_session: "SparkSession"):
-    from bmsdna.sql_utils.db_io.source_spark import SourceSpark
     import os
+
+    from bmsdna.sql_utils.db_io.source_spark import SourceSpark
 
     df = spark_session.sql(f"select * from delta.`{os.path.abspath('tests/data/faker')}`")
 

@@ -1,5 +1,6 @@
-from typing import Literal, Optional, Union, TYPE_CHECKING
 import logging
+from typing import TYPE_CHECKING, Literal, Optional, Union
+
 import sqlglot.expressions as ex
 
 if TYPE_CHECKING:
@@ -9,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 
 def init_logging(conn: "Connection"):
-    from .sqlschema import create_table, SQLField
+    from .sqlschema import SQLField, create_table
 
     create_table(
         ("lake_import", "_log"),

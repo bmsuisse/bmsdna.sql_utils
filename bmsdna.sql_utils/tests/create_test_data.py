@@ -1,7 +1,8 @@
-from faker import Faker
 from datetime import date, timezone
+
 import pandas as pd
-from deltalake import write_deltalake, WriterProperties
+from deltalake import WriterProperties, write_deltalake
+from faker import Faker
 
 
 def create_test_data():

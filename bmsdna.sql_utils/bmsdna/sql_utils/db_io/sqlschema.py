@@ -1,9 +1,11 @@
-from dataclasses import dataclass
-from typing import Callable, Literal, Union, Optional, Any, TYPE_CHECKING, Mapping
 import logging
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Callable, Literal, Mapping, Optional, Union
+
+import sqlglot.expressions as ex
+
 from bmsdna.sql_utils.lake import FieldWithType, SQLField
 from bmsdna.sql_utils.query import sql_quote_name, sql_quote_value
-import sqlglot.expressions as ex
 
 if TYPE_CHECKING:
     from bmsdna.sql_utils.dbapi import Connection

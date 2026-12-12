@@ -1,17 +1,19 @@
-from datetime import datetime
-
-from .source import ImportSource, WriteInfo
-from bmsdna.sql_utils.query import build_connection_string
 import logging
-from bmsdna.sql_utils.lake.types import SQLField
-from bmsdna.sql_utils.query import get_connection, resolve_connection_params
+from datetime import datetime
 from typing import TYPE_CHECKING
-from .sqlschema import with_max_str_length
+
 import sqlglot.expressions as ex
 
+from bmsdna.sql_utils.lake.types import SQLField
+from bmsdna.sql_utils.query import build_connection_string, get_connection, resolve_connection_params
+
+from .source import ImportSource, WriteInfo
+from .sqlschema import with_max_str_length
+
 if TYPE_CHECKING:
-    from bmsdna.sql_utils.query import ConnectionParams
     from pyspark.sql import DataFrame
+
+    from bmsdna.sql_utils.query import ConnectionParams
 logger = logging.getLogger(__name__)
 
 
@@ -49,8 +51,9 @@ class SourceSpark(ImportSource):
         conn_str_maybe = resolve_connection_params(connection_string)
 
         if self.use_json_insert or not (isinstance(conn_str_maybe, str) or isinstance(conn_str_maybe, dict)):
+            from pyspark.sql.functions import col, struct, to_json
+
             from .json_insert import insert_into_table_via_json
-            from pyspark.sql.functions import to_json, struct, col
 
             iter = p_df.select(to_json(struct(col("*")))).toLocalIterator()
 

@@ -1,4 +1,5 @@
-from typing import Literal, TYPE_CHECKING, cast, Any
+from typing import TYPE_CHECKING, Any, Literal, cast
+
 from bmsdna.sql_utils.query import sql_quote_name
 from bmsdna.sql_utils.result import make_class_from_cursor
 

@@ -1,5 +1,6 @@
-from typing import Optional, Tuple
 import os
+from typing import Optional, Tuple
+
 import requests
 
 from bmsdna.sql_utils.lake.types import LakeMetadata

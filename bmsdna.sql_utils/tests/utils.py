@@ -1,11 +1,13 @@
 from typing import TYPE_CHECKING
-from polars.testing import assert_frame_equal
+
 import polars as pl
+from polars.testing import assert_frame_equal
 
 from bmsdna.sql_utils.query import sql_quote_value
 
 if TYPE_CHECKING:
     from bmsdna.sql_utils.db_io.source import ImportSource
+
     from .conftest import DB_Connection
 
 
@@ -18,9 +20,10 @@ async def execute_compare(
     target_table: tuple[str, str],
     test_data=True,
 ):
+    import pandas as pd
+
     from bmsdna.sql_utils import insert_into_table
     from bmsdna.sql_utils.db_io.source import forbidden_cols
-    import pandas as pd
     from bmsdna.sql_utils.query import sql_quote_name
 
     target_table_sql = sql_quote_name(target_table)

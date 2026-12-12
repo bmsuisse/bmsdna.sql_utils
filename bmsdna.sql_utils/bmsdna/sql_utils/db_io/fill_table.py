@@ -1,29 +1,32 @@
+import logging
+import uuid
 from dataclasses import dataclass
-from typing import Any, Callable, List, Literal, Optional, TypeVar, TYPE_CHECKING, Mapping
+from datetime import datetime
+from typing import TYPE_CHECKING, Any, Callable, List, Literal, Mapping, Optional, TypeVar
+
+from bmsdna.sql_utils.db_io.meta_sql_store import get_extended_property, set_extended_property
+from bmsdna.sql_utils.db_io.source import ImportSource
 from bmsdna.sql_utils.lake import SQLField
+from bmsdna.sql_utils.query import get_connection, sql_quote_name, sql_quote_value
 from bmsdna.sql_utils.server_info import DBInfo
+
+from ..case_preserving_set import CasePreservingSet
 from .db_logging import init_logging, insert_into_log
 from .sqlschema import (
-    create_table,
-    is_table_empty,
-    get_max_update_col_value,
     CreateTableCallbackParams,
-    sql_quote_value_with_type,
+    create_table,
+    get_max_update_col_value,
     get_str_length,
+    is_table_empty,
+    sql_quote_value_with_type,
 )
-from bmsdna.sql_utils.query import sql_quote_name, get_connection, sql_quote_value
-from bmsdna.sql_utils.db_io.source import ImportSource
-import uuid
-import logging
-from datetime import datetime
-from bmsdna.sql_utils.db_io.meta_sql_store import set_extended_property, get_extended_property
-from ..case_preserving_set import CasePreservingSet
 
 if TYPE_CHECKING:
+    from asyncio import Task
+
+    from bmsdna.sql_utils.db_io.source import WriteInfo
     from bmsdna.sql_utils.dbapi import Connection
     from bmsdna.sql_utils.query import ConnectionParams
-    from bmsdna.sql_utils.db_io.source import WriteInfo
-    from asyncio import Task
 
 import sys
 

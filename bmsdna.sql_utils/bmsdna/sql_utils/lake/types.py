@@ -1,7 +1,8 @@
-from typing_extensions import TypedDict, NotRequired
-from typing import List, Optional
 from dataclasses import dataclass
+from typing import List, Optional
+
 import sqlglot.expressions as ex
+from typing_extensions import NotRequired, TypedDict
 
 
 class FieldType(TypedDict):

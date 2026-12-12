@@ -1,4 +1,5 @@
 from typing import TYPE_CHECKING
+
 import sqlglot.expressions as ex
 
 if TYPE_CHECKING:
