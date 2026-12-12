@@ -150,8 +150,8 @@ def sql_quote_value_with_type(field: FieldWithType | SQLField, value: Any) -> st
         field = convert_to_sql_field(field)
 
     if value is not None and field.data_type.type in [ex.DataType.Type.BOOLEAN, ex.DataType.Type.BIT]:
-        assert type(value) == bool
-        if value == True:
+        assert type(value) is bool
+        if value:
             return "CAST(1 as bit)"
         else:
             return "CAST(0 as bit)"

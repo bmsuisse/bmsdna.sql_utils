@@ -54,8 +54,8 @@ def make_class_from_cursor(
             return None
         return values[ind]
 
-    if type(values) == tuple or type(values).__name__ == "Row":
-        if classtype == dict:
+    if type(values) is tuple or type(values).__name__ == "Row":
+        if classtype is dict:
             names = [d[0] for d in description]
             return {name: get_vl(name, None) for name in names}  # type: ignore
         elif dataclasses.is_dataclass(classtype):

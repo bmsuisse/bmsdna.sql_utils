@@ -56,7 +56,8 @@ quote-style = "double"
 line-ending = "auto"
 
 [tool.ruff.lint]
-select = ["F"]
+select = ["F", "E"]
+ignore = ["E501"]  # long SQL string literals: ruff format owns line length, splitting the SQL would only add risk
 
 [tool.uv]
 native-tls = true
