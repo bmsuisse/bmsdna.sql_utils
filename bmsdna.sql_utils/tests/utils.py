@@ -8,14 +8,14 @@ from bmsdna.sql_utils.query import sql_quote_value
 if TYPE_CHECKING:
     from bmsdna.sql_utils.db_io.source import ImportSource
 
-    from .conftest import DB_Connection
+    from .conftest import DbConnection
 
 
 async def execute_compare(
     *,
     source: "ImportSource",
     keys: list[str],
-    connection: "DB_Connection",
+    connection: "DbConnection",
     delta_path: str,
     target_table: tuple[str, str],
     test_data=True,

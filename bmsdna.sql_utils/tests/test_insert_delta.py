@@ -3,11 +3,11 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from .conftest import DB_Connection
+    from .conftest import DbConnection
 
 
 @pytest.mark.asyncio
-async def test_logging(connection: "DB_Connection"):
+async def test_logging(connection: "DbConnection"):
     from bmsdna.sql_utils.db_io.db_logging import init_logging, insert_into_log
 
     with connection.new_connection() as con:
@@ -39,7 +39,7 @@ async def test_logging(connection: "DB_Connection"):
 
 
 @pytest.mark.asyncio
-async def test_insert_user2_delta(connection: "DB_Connection"):
+async def test_insert_user2_delta(connection: "DbConnection"):
     from bmsdna.sql_utils.db_io.delta_source import DeltaSource
 
     s = DeltaSource("tests/data/user2", use_json_insert=True)
@@ -55,7 +55,7 @@ async def test_insert_user2_delta(connection: "DB_Connection"):
 
 
 @pytest.mark.asyncio
-async def test_insert_user2_delta_json(connection: "DB_Connection"):
+async def test_insert_user2_delta_json(connection: "DbConnection"):
     from bmsdna.sql_utils.db_io.delta_source import DeltaSource
 
     s = DeltaSource("tests/data/user2")
@@ -72,7 +72,7 @@ async def test_insert_user2_delta_json(connection: "DB_Connection"):
 
 
 @pytest.mark.asyncio
-async def test_insert_faker_delta_json(connection: "DB_Connection"):
+async def test_insert_faker_delta_json(connection: "DbConnection"):
     from bmsdna.sql_utils.db_io.delta_source import DeltaSource
 
     s = DeltaSource("tests/data/faker")
@@ -91,7 +91,7 @@ async def test_insert_faker_delta_json(connection: "DB_Connection"):
 
 @pytest.mark.asyncio
 # @pytest.mark.skip("invalid characters, must be fixed in lakeapi2sql")
-async def test_insert_faker_delta(connection: "DB_Connection"):
+async def test_insert_faker_delta(connection: "DbConnection"):
     from bmsdna.sql_utils.db_io.delta_source import DeltaSource
 
     s = DeltaSource("tests/data/faker")

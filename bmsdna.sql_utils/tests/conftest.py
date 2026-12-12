@@ -1,5 +1,6 @@
 import logging
 import os
+from pathlib import Path
 
 import pytest
 from dotenv import load_dotenv
@@ -9,7 +10,7 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 
-class DB_Connection:
+class DbConnection:
     def __init__(self):
         import logging
 
@@ -18,9 +19,9 @@ class DB_Connection:
         logging.getLogger("tiberius").setLevel(logging.DEBUG)
         import shutil
 
-        if os.path.exists("tests/_data"):
+        if Path("tests/_data").exists():
             shutil.rmtree("tests/_data")
-        os.makedirs("tests/_data", exist_ok=True)
+        Path("tests/_data").mkdir(parents=True, exist_ok=True)
         from bmsdna.sql_utils.query import build_connection_string
 
         conn_str = build_connection_string(
@@ -56,7 +57,7 @@ class DB_Connection:
                     logger.error("Error drop creating db", exc_info=e)
             with conn.cursor() as cursor:
                 cursor.execute(f"USE {self.db_name}")
-            with open("tests/sqls/init.sql", encoding="utf-8-sig") as f:
+            with Path("tests/sqls/init.sql").open(encoding="utf-8-sig") as f:
                 sqls = f.read().replace("\r\n", "\n").split("\nGO\n")
                 for sql in sqls:
                     with conn.cursor() as cursor:
@@ -118,7 +119,7 @@ def spawn_sql():
 
 @pytest.fixture(scope="session")
 def connection(spawn_sql):
-    c = DB_Connection()
+    c = DbConnection()
     yield c
     c.close()
 

@@ -6,18 +6,18 @@ from .query import build_connection_string, get_connection, sql_quote_name, sql_
 from .server_info import DBInfo, get_db_info
 
 __all__ = [
-    "build_connection_string",
-    "get_connection",
-    "sql_quote_name",
-    "sql_quote_value",
-    "ImportSource",
-    "WriteInfo",
-    "DeltaSource",
-    "LakeSource",
-    "insert_into_table",
     "AfterSwapParams",
     "CreateTableCallbackParams",
-    "get_create_index_callback",
     "DBInfo",
+    "DeltaSource",
+    "ImportSource",
+    "LakeSource",
+    "WriteInfo",
+    "build_connection_string",
+    "get_connection",
+    "get_create_index_callback",
     "get_db_info",
+    "insert_into_table",
+    "sql_quote_name",
+    "sql_quote_value",
 ]

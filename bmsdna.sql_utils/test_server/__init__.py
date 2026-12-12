@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from time import sleep
 from typing import cast
 
@@ -9,7 +10,7 @@ from docker.models.containers import Container
 
 def _getenvs():
     envs = {}
-    with open("test_server/sql_docker.env") as f:
+    with Path("test_server/sql_docker.env").open() as f:
         lines = f.readlines()
         envs = {
             item[0].strip(): item[1].strip()

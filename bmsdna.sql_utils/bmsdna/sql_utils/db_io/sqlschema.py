@@ -44,7 +44,7 @@ def get_str_length(field: SQLField | ex.DataType):
         t_zero = t_zero.this
     if not isinstance(t_zero, (float, int, str)):
         t_zero = t_zero.this
-    assert isinstance(t_zero, (float, int, str)), f"cannot get string length from {str(field)}. AST: {repr(field)}"
+    assert isinstance(t_zero, (float, int, str)), f"cannot get string length from {field!s}. AST: {field!r}"
     if isinstance(t_zero, str) and t_zero.upper() == "MAX":
         return -1
     return int(t_zero)

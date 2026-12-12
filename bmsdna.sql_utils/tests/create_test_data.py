@@ -9,7 +9,7 @@ def create_test_data():
     fake = Faker(["it_IT", "de-DE", "fr-FR", "en_US"])
     res = []
     for i in range(1, 10000):
-        lat, lon = fake.latlng()
+        _lat, _lon = fake.latlng()
         obj = {
             "id": i,
             "name": fake.name(),

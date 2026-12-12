@@ -109,7 +109,7 @@ def get_db_info(conn: "Connection") -> DBInfo:
         )
         res = cursor.fetchone()
         assert res is not None
-        edition_id, edition, db_name, db_id = res
+        edition_id, edition, db_name, _db_id = res
     if edition == "SQL Azure":
         with conn.cursor() as cursor:
             cursor.execute(

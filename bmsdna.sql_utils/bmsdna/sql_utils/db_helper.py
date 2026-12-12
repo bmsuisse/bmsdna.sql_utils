@@ -34,11 +34,11 @@ def execute_proc_with_results(
     with connection.cursor() as cur:
         st = get_param_style(connection)
         args = list(arg_dict.items()) if arg_dict else []
-        strSQL = get_proc_exec_sql(name, args, st)
-        prmValues = tuple([value for (_, value) in args])
+        str_sql = get_proc_exec_sql(name, args, st)
+        prm_values = tuple([value for (_, value) in args])
         cur.execute(
-            strSQL,
-            prmValues,
+            str_sql,
+            prm_values,
         )
 
         row = get_all_real_rows(cur)
@@ -58,11 +58,11 @@ def execute_proc_with_single_result(
     with connection.cursor() as cur:
         st = get_param_style(connection)
         args = list(arg_dict.items()) if arg_dict else []
-        strSQL = get_proc_exec_sql(name, args, st)
-        prmValues = tuple([value for (_, value) in args])
+        str_sql = get_proc_exec_sql(name, args, st)
+        prm_values = tuple([value for (_, value) in args])
         cur.execute(
-            strSQL,
-            prmValues,
+            str_sql,
+            prm_values,
         )
 
         row = get_one_real_row(cur)
@@ -87,14 +87,14 @@ def execute_proc_no_result(
     with connection.cursor() as cur:
         st = get_param_style(connection)
         args = list(arg_dict.items()) if arg_dict else []
-        strSQL = get_proc_exec_sql(name, args, st)
-        prmValues = tuple([value for (_, value) in args])
-        prmValues = tuple([value for (_, value) in arg_dict.items()]) if arg_dict else ()
+        str_sql = get_proc_exec_sql(name, args, st)
+        prm_values = tuple([value for (_, value) in args])
+        prm_values = tuple([value for (_, value) in arg_dict.items()]) if arg_dict else ()
         messages = []
         row_counts = 0
         cur.execute(
-            strSQL,
-            prmValues,
+            str_sql,
+            prm_values,
         )
         if "messages" in dir(cur):
             messages.append(cur.messages)  # type: ignore

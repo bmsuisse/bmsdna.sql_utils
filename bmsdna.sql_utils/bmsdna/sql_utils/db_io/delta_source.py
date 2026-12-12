@@ -107,8 +107,7 @@ class DeltaSource(ImportSource):
             is_complex = (
                 pa.types.is_list(t)
                 or pa.types.is_large_list(t)
-                or pa.types.is_fixed_size_list(t)
-                and t.value_type is not None
+                or (pa.types.is_fixed_size_list(t) and t.value_type is not None)
             )
             is_string = pa.types.is_string(t) or pa.types.is_large_string(t)
             fields[fieldname] = SQLField(fieldname, recursive_get_type(t, True))

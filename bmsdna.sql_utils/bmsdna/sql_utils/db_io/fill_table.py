@@ -362,14 +362,14 @@ def execute_full_load(
     partition_filter_str = _str_part_filter(partition_filter)
     cols_sql = ", ".join([sql_quote_name(cn) for cn in source_info.column_names])
     filter_sql = _get_filter_sql(partition_filter)
-    deleteStmt = (
+    delete_stmt = (
         f"DELETE FROM {sql_quote_name(sql_table_name)} WHERE {filter_sql}"
         if partition_filter
         else "TRUNCATE TABLE " + sql_quote_name(sql_table_name)
     )
     sql = f"""SET XACT_ABORT ON; 
                         BEGIN TRANSACTION;
-                        {deleteStmt}
+                        {delete_stmt}
                         INSERT INTO {sql_quote_name(sql_table_name)}({cols_sql})
                         SELECT {cols_sql} FROM {sql_quote_name(source_info.table_name)}
                         COMMIT TRANSACTION
@@ -431,7 +431,7 @@ async def execute_merge(
 
 def _part_tbl(part_values: Mapping):
     if len(part_values) == 1:
-        return "_" + str(list(part_values.values())[0])
+        return "_" + str(next(iter(part_values.values())))
     sorted_items = sorted(part_values.items(), key=lambda x: x[0])  # sort keys alphabetically
     return "_" + "_".join(str(v) for _, v in sorted_items)
 
