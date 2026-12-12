@@ -49,6 +49,8 @@ line-length = 119
 
 [tool.uv]
 native-tls = true
+exclude-newer = "5 days"
+exclude-newer-package = { lakeapi2sql = false }
 keyring-provider = "subprocess"
 
 [[tool.uv.index]]
