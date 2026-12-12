@@ -37,7 +37,7 @@ class DeltaSource(ImportSource):
         sql = get_sql_for_delta(self.delta_lake, partition_filters, select)
         if sql is not None:
             with duckdb.connect() as con:
-                record_batch_reader = con.execute(sql).to_arrow_reader(self.batch_size)
+                record_batch_reader = con.sql(sql).to_arrow_reader(self.batch_size)
                 assert record_batch_reader is not None
                 table_str = target_table if isinstance(target_table, str) else target_table[0] + "." + target_table[1]
                 conn_str_maybe = resolve_connection_params(connection_string)

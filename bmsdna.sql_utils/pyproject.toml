@@ -44,6 +44,9 @@ python-version = "3.11"
 [tool.ty.src]
 include = ["bmsdna"]
 
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
+
 [tool.ruff]
 line-length = 119
 indent-width = 4
