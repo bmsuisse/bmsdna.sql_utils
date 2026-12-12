@@ -137,9 +137,7 @@ async def _do_merge_updatecol(
             callback=temp_table_callback,
             default_values=constant_values,
         )
-        await source.write_to_sql_server(
-            temp_table_name_pk, connection_string, partition_filter or {}, primary_keys
-        )
+        await source.write_to_sql_server(temp_table_name_pk, connection_string, partition_filter or {}, primary_keys)
 
         write_info_updates = await source.write_to_sql_server(
             temp_table_name_updates, connection_string, (partition_filter or {}) | {update_col + "_gte": vl}, select

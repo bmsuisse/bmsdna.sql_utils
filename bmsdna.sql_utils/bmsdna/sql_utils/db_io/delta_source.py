@@ -1,4 +1,3 @@
-
 from .source import ImportSource, WriteInfo
 import logging
 from bmsdna.sql_utils.lake.types import SQLField

@@ -1,4 +1,3 @@
-
 from .source import ImportSource, WriteInfo
 from bmsdna.sql_utils.query import get_connection, resolve_connection_params
 import logging
