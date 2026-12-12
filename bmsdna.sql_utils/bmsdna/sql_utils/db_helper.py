@@ -89,8 +89,8 @@ def execute_proc_no_result(
         args = list(arg_dict.items()) if arg_dict else []
         strSQL = get_proc_exec_sql(name, args, st)
         prmValues = tuple([value for (_, value) in args])
-        prmValues = tuple([value for (_, value) in arg_dict.items()]) if arg_dict else tuple()
-        messages = list()
+        prmValues = tuple([value for (_, value) in arg_dict.items()]) if arg_dict else ()
+        messages = []
         row_counts = 0
         cur.execute(
             strSQL,

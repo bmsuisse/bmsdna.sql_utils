@@ -50,7 +50,7 @@ class SourceSpark(ImportSource):
         table_str = target_table if isinstance(target_table, str) else target_table[0] + "." + target_table[1]
         conn_str_maybe = resolve_connection_params(connection_string)
 
-        if self.use_json_insert or not (isinstance(conn_str_maybe, str) or isinstance(conn_str_maybe, dict)):
+        if self.use_json_insert or not (isinstance(conn_str_maybe, (str, dict))):
             from pyspark.sql.functions import col, struct, to_json
 
             from .json_insert import insert_into_table_via_json

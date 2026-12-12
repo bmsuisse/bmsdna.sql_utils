@@ -1,3 +1,4 @@
+import contextlib
 from collections.abc import MutableSet
 
 
@@ -34,7 +35,5 @@ class CasePreservingSet(MutableSet[str]):
         self._values[value.casefold()] = value
 
     def discard(self, value: str):
-        try:
+        with contextlib.suppress(KeyError):
             del self._values[value.casefold()]
-        except KeyError:
-            pass

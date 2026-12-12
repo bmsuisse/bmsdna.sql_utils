@@ -43,7 +43,7 @@ class DeltaSource(ImportSource):
                 table_str = target_table if isinstance(target_table, str) else target_table[0] + "." + target_table[1]
                 conn_str_maybe = resolve_connection_params(connection_string)
 
-                if self.use_json_insert or not (isinstance(conn_str_maybe, str) or isinstance(conn_str_maybe, dict)):
+                if self.use_json_insert or not (isinstance(conn_str_maybe, (str, dict))):
                     from .json_insert import insert_into_table_via_json_from_batches
 
                     con = None
@@ -98,7 +98,7 @@ class DeltaSource(ImportSource):
         schema = get_arrow_schema(self.delta_lake)
         sql_lens = []
         length_fields: list[str] = []
-        fields: dict[str, SQLField] = dict()
+        fields: dict[str, SQLField] = {}
         for fieldname in schema.names:
             if fieldname in self.forbidden_cols:
                 continue
@@ -124,15 +124,14 @@ class DeltaSource(ImportSource):
             if delta_sql is not None:  # if there are no files, we get None
                 sql = delta_sql + "\r\n SELECT " + ", ".join(sql_lens) + " FROM deltasql"
 
-                with duckdb.connect() as con:
-                    with con.cursor() as cur:
-                        cur.execute(sql)
-                        res = cur.fetchone()
-                        assert res is not None
-                        for i, lf in enumerate(length_fields):
-                            fields[lf] = SQLField(
-                                fields[lf].column_name, with_max_str_length(fields[lf].data_type, res[i] or 100)
-                            )
+                with duckdb.connect() as con, con.cursor() as cur:
+                    cur.execute(sql)
+                    res = cur.fetchone()
+                    assert res is not None
+                    for i, lf in enumerate(length_fields):
+                        fields[lf] = SQLField(
+                            fields[lf].column_name, with_max_str_length(fields[lf].data_type, res[i] or 100)
+                        )
 
         self._schema = list(fields.values())
         return self._schema

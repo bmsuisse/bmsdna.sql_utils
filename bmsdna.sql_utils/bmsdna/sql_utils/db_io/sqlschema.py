@@ -119,9 +119,7 @@ def get_sql_type(type_str: str, max_str_length: int | None):
         return "numeric(38, " + str(scale) + ")"
     elif type_str in simple_type_map:
         return simple_type_map[type_str]
-    elif type_str.startswith("timestamp[us"):
-        return "datetime2"
-    elif type_str.startswith("timestamp[ns"):
+    elif type_str.startswith("timestamp[us") or type_str.startswith("timestamp[ns"):
         return "datetime2"
     elif type_str.startswith("timestamp[ms"):
         return "datetime"
@@ -240,9 +238,7 @@ def get_raw_type(type: str | ex.DataType | ex.DataType.Type) -> str:
 def col_approx_eq(type1: str, type2: str | ex.DataType | ex.DataType.Type):
     if type1 == type2:
         return True
-    if isinstance(type2, ex.DataType.Type):
-        type2 = str(type2).lower()
-    elif isinstance(type2, ex.DataType):
+    if isinstance(type2, (ex.DataType.Type, ex.DataType)):
         type2 = str(type2).lower()
     if "(" in type1:
         type1 = type1[: type1.find("(")]
@@ -298,7 +294,7 @@ def create_table(
             columns = [column[0] for column in cur.description]
             cols = []
             for row in cur.fetchall():
-                cols.append(dict(zip(columns, row)))
+                cols.append(dict(zip(columns, row, strict=False)))
         if len(cols) > 0:
             col_dict = {col["column_name"].lower(): col for col in cols}
             todos: list[str] = []
@@ -306,7 +302,7 @@ def create_table(
             separate_cursors = False
             for scc in schema:
                 max_len = get_str_length(scc.data_type)
-                existing_col = col_dict.get(scc.column_name.lower(), None)
+                existing_col = col_dict.get(scc.column_name.lower())
                 if existing_col is None:
                     defini = get_field_col_definition(
                         scc,
@@ -325,8 +321,8 @@ def create_table(
 
                 elif (
                     not col_approx_eq(existing_col["data_type"], scc.data_type)
-                    and scc.column_name not in (calculated_values or dict())
-                    and scc.column_name not in (default_values or dict())
+                    and scc.column_name not in (calculated_values or {})
+                    and scc.column_name not in (default_values or {})
                 ):
                     truncate = True
                     separate_cursors = True
@@ -340,8 +336,8 @@ def create_table(
                     and existing_col["max_len"]
                     and max_len > existing_col["max_len"]
                     and existing_col["max_len"] != -1
-                    and scc.column_name not in (calculated_values or dict())
-                    and scc.column_name not in (default_values or dict())
+                    and scc.column_name not in (calculated_values or {})
+                    and scc.column_name not in (default_values or {})
                 ):
                     max_len_str = str(max_len)
                     if (max_len > 4000 and existing_col["data_type"] == "nvarchar") or (
@@ -417,9 +413,7 @@ def is_table_empty(
     with conn.cursor() as cur:
         cur.execute("SELECT TOP 1 * FROM " + sql_quote_name(table_name) + f" WHERE {filter or '1=1'}")
         res = cur.fetchall()
-        if len(res) == 0:
-            return True
-        return False
+        return len(res) == 0
 
 
 def get_max_update_col_value(

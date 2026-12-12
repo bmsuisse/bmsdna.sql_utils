@@ -121,7 +121,7 @@ SELECT sc.name as schema_name, t.name as table_name, c.name as col_name, c.gener
         assert cur.description is not None
         col_names = [d[0] for d in cur.description]
         for r in res:
-            r_dict = dict(zip(col_names, r))
+            r_dict = dict(zip(col_names, r, strict=False))
             tn = r_dict.pop("TABLE_SCHEMA"), r_dict.pop("TABLE_NAME")
             if tn not in res_dict:
                 res_dict[tn] = []

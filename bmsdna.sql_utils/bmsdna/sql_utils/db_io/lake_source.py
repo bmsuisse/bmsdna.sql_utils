@@ -102,16 +102,16 @@ class LakeSource(ImportSource):
             with get_connection(conn_str_maybe) as con:
                 schema = self.get_schema()
                 filtered_schema = schema if not select else [f for f in schema if f.column_name in select]
-                async with aiohttp.ClientSession() as session:
-                    async with session.get(
-                        full_url, auth=aiohttp.BasicAuth(self.lake_api_auth[0], self.lake_api_auth[1])
-                    ) as req:
-                        req.raise_for_status()
-                        r = _req_to_json_batches(req)
-                        await insert_into_table_via_json(
-                            json_batches=r, table_name=target_table, connection=con, schema=filtered_schema
-                        )
-                        col_names = [f.column_name for f in filtered_schema]
+                async with (
+                    aiohttp.ClientSession() as session,
+                    session.get(full_url, auth=aiohttp.BasicAuth(self.lake_api_auth[0], self.lake_api_auth[1])) as req,
+                ):
+                    req.raise_for_status()
+                    r = _req_to_json_batches(req)
+                    await insert_into_table_via_json(
+                        json_batches=r, table_name=target_table, connection=con, schema=filtered_schema
+                    )
+                    col_names = [f.column_name for f in filtered_schema]
                 con.commit()
             return WriteInfo(column_names=col_names, table_name=target_table)
         else:

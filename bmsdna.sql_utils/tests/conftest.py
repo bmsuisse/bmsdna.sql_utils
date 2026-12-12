@@ -85,21 +85,20 @@ class DB_Connection:
     def close(self):
         from bmsdna.sql_utils.query import get_connection
 
-        with get_connection(self.conn_str_master, autocommit=True) as conn:
-            with conn.cursor() as cursor:
-                try:
-                    cursor.execute(
-                        """DECLARE @kill varchar(8000) = '';  
+        with get_connection(self.conn_str_master, autocommit=True) as conn, conn.cursor() as cursor:
+            try:
+                cursor.execute(
+                    """DECLARE @kill varchar(8000) = '';  
     SELECT @kill = @kill + 'kill ' + CONVERT(varchar(5), session_id) + ';'  
     FROM sys.dm_exec_sessions
     WHERE database_id  = db_id(?)
 
     EXEC(@kill);""",
-                        (self.db_name,),
-                    )
-                    cursor.execute(f" drop DATABASE if exists {self.db_name}")
-                except Exception as e:
-                    logger.error("Error drop creating db", exc_info=e)
+                    (self.db_name,),
+                )
+                cursor.execute(f" drop DATABASE if exists {self.db_name}")
+            except Exception as e:
+                logger.error("Error drop creating db", exc_info=e)
 
 
 @pytest.fixture(scope="session")

@@ -49,7 +49,7 @@ class DeltaPolarsSource(ImportSource):
         table_str = target_table if isinstance(target_table, str) else target_table[0] + "." + target_table[1]
         conn_str_maybe = resolve_connection_params(connection_string)
 
-        if self.use_json_insert or not (isinstance(conn_str_maybe, str) or isinstance(conn_str_maybe, dict)):
+        if self.use_json_insert or not (isinstance(conn_str_maybe, (str, dict))):
             from .json_insert import insert_into_table_via_json_from_batches
 
             with get_connection(conn_str_maybe) as con:
@@ -97,7 +97,7 @@ class DeltaPolarsSource(ImportSource):
         schema = get_arrow_schema(self.delta_lake)
         sql_lens = []
         length_fields: list[str] = []
-        fields: dict[str, SQLField] = dict()
+        fields: dict[str, SQLField] = {}
         for fieldname in schema.names:
             if fieldname in self.forbidden_cols:
                 continue

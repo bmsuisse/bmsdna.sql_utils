@@ -64,7 +64,7 @@ def make_class_from_cursor(
             return classtype(**prms)
         elif hasattr(classtype, "model_validate"):  # Pydantic 2.0
             mod: type[pydantic.BaseModel] = classtype  # type: ignore
-            prms = {f: get_vl(f, None) for f in mod.model_fields.keys()}
+            prms = {f: get_vl(f, None) for f in mod.model_fields}
             return mod.model_validate(prms)  # type: ignore
         else:
             from pydantic import TypeAdapter

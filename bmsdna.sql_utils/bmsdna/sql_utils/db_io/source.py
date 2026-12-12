@@ -49,7 +49,7 @@ class ImportSource(ABC):
         partition_filter = partition_filter or {}
         sc = self.get_schema()
         res: dict[str, tuple[SQLField, Any]] = {}
-        for fn in partition_filter.keys():
+        for fn in partition_filter:
             scf = next(f for f in sc if f.column_name == fn)
             res[scf.column_name] = (scf, partition_filter[fn])
         for f in sc:

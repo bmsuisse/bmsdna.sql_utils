@@ -8,7 +8,7 @@ from docker.models.containers import Container
 
 
 def _getenvs():
-    envs = dict()
+    envs = {}
     with open("test_server/sql_docker.env") as f:
         lines = f.readlines()
         envs = {

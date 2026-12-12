@@ -204,7 +204,7 @@ async def _do_full_load(
         select_4_insert = select
         if constant_values:
             select_4_insert = select or [f.column_name for f in schema]
-            select_4_insert = [s for s in select_4_insert if s not in constant_values.keys()]
+            select_4_insert = [s for s in select_4_insert if s not in constant_values]
         write_info = await source.write_to_sql_server(
             temp_table_name, connection_string, partition_filter, select_4_insert
         )
@@ -230,7 +230,7 @@ async def _do_full_load(
         select_4_insert = select
         if constant_values:
             select_4_insert = select or [f.column_name for f in schema]
-            select_4_insert = [s for s in select_4_insert if s not in constant_values.keys()]
+            select_4_insert = [s for s in select_4_insert if s not in constant_values]
         write_info = await source.write_to_sql_server(
             temp_table_name, connection_string, partition_filter, select_4_insert
         )
@@ -448,7 +448,7 @@ def _make_list(x: T | list[T] | None) -> list[T] | None:
 def _get_select(c: str, constant_values: Mapping, calculated_columns: Mapping):
     if c not in constant_values and c not in calculated_columns:
         return sql_quote_name(c)
-    if c in constant_values.keys():
+    if c in constant_values:
         return f"{sql_quote_value_with_type(*constant_values[c])} as {sql_quote_name(c)}"
     return calculated_columns[c] + " as  " + sql_quote_name(c)
 
@@ -460,7 +460,7 @@ async def has_delta(
 ):
     owns_conn = False
     try:
-        if isinstance(connection, str) or isinstance(connection, dict):
+        if isinstance(connection, (str, dict)):
             connection = get_connection(connection)
             owns_conn = True
         mod_date = source.get_last_change_date()
@@ -471,9 +471,8 @@ async def has_delta(
                 if dt >= mod_date:
                     return False
     finally:
-        if owns_conn:
-            if not isinstance(connection, str) and not isinstance(connection, dict):
-                connection.close()
+        if owns_conn and not isinstance(connection, str) and not isinstance(connection, dict):
+            connection.close()
     return True
 
 
@@ -497,7 +496,7 @@ async def _execute(
     await_partitions=True,
     force=False,
 ):
-    calculated_columns = calculated_columns or dict()
+    calculated_columns = calculated_columns or {}
     part_values = source.get_partition_values()
     schema = source.get_schema()
     mod_date = source.get_last_change_date()
@@ -515,9 +514,9 @@ async def _execute(
         table_sql: list[str] = []
         if table_per_partition:
             all_cols = CasePreservingSet(select or [f.column_name for f in schema])
-            for k in calculated_columns.keys():
+            for k in calculated_columns:
                 all_cols.add(k)
-            for k in part_values[0].keys():
+            for k in part_values[0]:
                 all_cols.add(k)
         else:
             all_cols = CasePreservingSet()
@@ -537,7 +536,7 @@ async def _execute(
                 select = select or [
                     f.column_name
                     for f in schema
-                    if f.column_name not in constant_values.keys() and f.column_name not in calculated_columns.keys()
+                    if f.column_name not in constant_values and f.column_name not in calculated_columns
                 ]
                 table_sql.append(sql)
             prom = insert_into_table_partition(
@@ -591,7 +590,7 @@ async def _execute(
 
         logger.info(f"Starting load into table {target_table}. No partitions")
 
-        select = select or [f.column_name for f in schema if f.column_name not in constant_values.keys()]
+        select = select or [f.column_name for f in schema if f.column_name not in constant_values]
         await insert_into_table_partition(
             target_table=target_table,
             source=source,
