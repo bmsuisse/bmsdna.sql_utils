@@ -1,4 +1,5 @@
 import logging
+import threading
 from typing import TYPE_CHECKING, Literal
 
 import sqlglot.expressions as ex
@@ -10,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 def init_logging(conn: "Connection"):
-    from .sqlschema import SQLField, create_table
+    from bmsdna.sql_utils.db_io.sqlschema import SQLField, create_table
 
     create_table(
         ("lake_import", "_log"),
@@ -28,7 +29,7 @@ def init_logging(conn: "Connection"):
     )
 
 
-warned_logging = False
+logging_warned = threading.Event()  # set once the "could not log to table" warning was emitted
 
 
 def insert_into_log(
@@ -55,7 +56,6 @@ def insert_into_log(
                 (table_name_str, type, partition_filter, error, sql),
             )
     except Exception as err:
-        global warned_logging
-        if not warned_logging:
-            warned_logging = True
+        if not logging_warned.is_set():
+            logging_warned.set()
             logger.warning("Could not log to table", exc_info=err)

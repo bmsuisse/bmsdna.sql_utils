@@ -7,8 +7,7 @@ from bmsdna.sql_utils.query import sql_quote_value
 
 if TYPE_CHECKING:
     from bmsdna.sql_utils.db_io.source import ImportSource
-
-    from .conftest import DbConnection
+    from tests.conftest import DbConnection
 
 
 async def execute_compare(

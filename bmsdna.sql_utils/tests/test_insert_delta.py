@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from .conftest import DbConnection
+    from tests.conftest import DbConnection
 
 
 @pytest.mark.asyncio
@@ -20,9 +20,9 @@ async def test_logging(connection: "DbConnection"):
         assert "type" in col_names
 
         insert_into_log(con, ("dbo", "i_want_log"), "skip_load")
-        from bmsdna.sql_utils.db_io.db_logging import warned_logging
+        from bmsdna.sql_utils.db_io.db_logging import logging_warned
 
-        assert not warned_logging
+        assert not logging_warned.is_set()
 
         with con.cursor() as cur:
             cur.execute("select count(*) as cnt FROM lake_import._log")
@@ -43,7 +43,7 @@ async def test_insert_user2_delta(connection: "DbConnection"):
     from bmsdna.sql_utils.db_io.delta_source import DeltaSource
 
     s = DeltaSource("tests/data/user2", use_json_insert=True)
-    from .utils import execute_compare
+    from tests.utils import execute_compare
 
     await execute_compare(
         source=s,
@@ -60,7 +60,7 @@ async def test_insert_user2_delta_json(connection: "DbConnection"):
 
     s = DeltaSource("tests/data/user2")
     s.use_json_insert = True
-    from .utils import execute_compare
+    from tests.utils import execute_compare
 
     await execute_compare(
         source=s,
@@ -77,7 +77,7 @@ async def test_insert_faker_delta_json(connection: "DbConnection"):
 
     s = DeltaSource("tests/data/faker")
     s.use_json_insert = True
-    from .utils import execute_compare
+    from tests.utils import execute_compare
 
     await execute_compare(
         source=s,
@@ -95,7 +95,7 @@ async def test_insert_faker_delta(connection: "DbConnection"):
     from bmsdna.sql_utils.db_io.delta_source import DeltaSource
 
     s = DeltaSource("tests/data/faker")
-    from .utils import execute_compare
+    from tests.utils import execute_compare
 
     await execute_compare(
         source=s,

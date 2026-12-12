@@ -1,13 +1,12 @@
 import logging
 from typing import TYPE_CHECKING
 
+from bmsdna.sql_utils.db_io.delta_meta import DeltaTableLike, get_arrow_schema, get_last_write_time, load_delta_meta
+from bmsdna.sql_utils.db_io.source import ImportSource, WriteInfo
+from bmsdna.sql_utils.db_io.sqlschema import with_max_str_length
 from bmsdna.sql_utils.lake.type_fromarrow import recursive_get_type
 from bmsdna.sql_utils.lake.types import SQLField
 from bmsdna.sql_utils.query import ConnectionParams, get_connection, resolve_connection_params, sql_quote_name
-
-from .delta_meta import DeltaTableLike, get_arrow_schema, get_last_write_time, load_delta_meta
-from .source import ImportSource, WriteInfo
-from .sqlschema import with_max_str_length
 
 if TYPE_CHECKING:
     pass
@@ -44,17 +43,19 @@ class DeltaSource(ImportSource):
                 conn_str_maybe = resolve_connection_params(connection_string)
 
                 if self.use_json_insert or not (isinstance(conn_str_maybe, (str, dict))):
-                    from .json_insert import insert_into_table_via_json_from_batches
+                    from bmsdna.sql_utils.db_io.json_insert import insert_into_table_via_json_from_batches
 
-                    con = None
-                    with get_connection(conn_str_maybe) as con:
+                    with get_connection(conn_str_maybe) as sql_con:
                         schema = self.get_schema()
                         filtered_schema = schema if not select else [f for f in schema if f.column_name in select]
                         await insert_into_table_via_json_from_batches(
-                            reader=record_batch_reader, table_name=target_table, connection=con, schema=filtered_schema
+                            reader=record_batch_reader,
+                            table_name=target_table,
+                            connection=sql_con,
+                            schema=filtered_schema,
                         )
                         col_names = [f.column_name for f in filtered_schema]
-                        con.commit()
+                        sql_con.commit()
                 else:
                     from lakeapi2sql.bulk_insert import insert_record_batch_to_sql
 

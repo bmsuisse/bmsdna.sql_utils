@@ -56,8 +56,31 @@ quote-style = "double"
 line-ending = "auto"
 
 [tool.ruff.lint]
-select = ["F", "E", "I", "UP", "B", "SIM", "C4", "PERF", "FURB", "ASYNC", "RUF", "N", "PTH"]
+select = [
+    "E", "F", "I",   # pycodestyle, pyflakes, isort
+    "UP",            # pyupgrade
+    "B",             # bugbear
+    "SIM", "C4",     # simplifiable code, needless comprehensions/casts
+    "PERF", "FURB",  # needless loops, manual list/dict building
+    "ASYNC",         # blocking calls inside async def
+    "RUF",
+    "N",             # PEP 8 naming
+    "PTH",           # pathlib instead of os.path
+    "TID",           # absolute imports only
+    "RET", "PIE",    # consistent returns, misc simplifications
+    "T20",           # no print()
+    "LOG",           # logging API misuse
+    "DTZ",           # timezone-aware datetimes
+    "FLY",           # f-string instead of str.join on literals
+    "PLE", "PLW",    # pylint errors + warnings
+]
 ignore = ["E501"]  # long SQL string literals: ruff format owns line length, splitting the SQL would only add risk
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.per-file-ignores]
+"test.py" = ["T20"]  # scratch script
 
 [tool.uv]
 native-tls = true

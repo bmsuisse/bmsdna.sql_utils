@@ -80,8 +80,7 @@ class DbConnection:
     def new_connection(self):
         from bmsdna.sql_utils.query import get_connection
 
-        conn = get_connection(self.conn_str, autocommit=True, timeout=20)
-        return conn
+        return get_connection(self.conn_str, autocommit=True, timeout=20)
 
     def close(self):
         from bmsdna.sql_utils.query import get_connection
@@ -135,9 +134,7 @@ def spark_session():
         .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog")
     )
 
-    spark = configure_spark_with_delta_pip(builder).getOrCreate()
-
-    return spark
+    return configure_spark_with_delta_pip(builder).getOrCreate()
 
 
 @pytest.fixture(scope="session")

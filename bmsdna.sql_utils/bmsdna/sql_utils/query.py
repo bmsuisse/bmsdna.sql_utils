@@ -68,15 +68,14 @@ def sql_quote_name(inp: SQLObjectNameType, *, mode: QuoteMode = "ansi", compat: 
         if mode == "postgres":
             return "`" + inp + "`"
         return "[" + inp + "]"
-    elif len(inp) == 3:
+    if len(inp) == 3:
         db = sql_quote_name(inp[0], mode=mode)
         schema_name = sql_quote_name(inp[1], mode=mode)
         tbl_name = sql_quote_name(inp[2], mode=mode)
         return db + "." + schema_name + "." + tbl_name
-    else:
-        schema_name = sql_quote_name(inp[0], mode=mode)
-        tbl_name = sql_quote_name(inp[1], mode=mode)
-        return schema_name + "." + tbl_name
+    schema_name = sql_quote_name(inp[0], mode=mode)
+    tbl_name = sql_quote_name(inp[1], mode=mode)
+    return schema_name + "." + tbl_name
 
 
 def sql_quote_value(vl: Any):
@@ -119,6 +118,5 @@ def get_compatible_name(name: SQLObjectNameType) -> SQLObjectNameType:
         for tr, tv in replace_map.items():
             name = name.replace(tr, tv)
         return name
-    else:
-        assert isinstance(name, tuple)
-        return tuple(get_compatible_name(n) for n in name)  # type: ignore
+    assert isinstance(name, tuple)
+    return tuple(get_compatible_name(n) for n in name)  # type: ignore

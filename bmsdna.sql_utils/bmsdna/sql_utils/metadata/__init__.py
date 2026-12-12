@@ -47,12 +47,12 @@ class InformationSchemaColInfo(BaseModel):
 
     @property
     def compat_name(self):
-        from ..query import get_compatible_name
+        from bmsdna.sql_utils.query import get_compatible_name
 
         return get_compatible_name(self.column_name)
 
     def as_field_type(self, compat: bool = False):
-        from ..lake.types import FieldType, FieldWithType
+        from bmsdna.sql_utils.lake.types import FieldType, FieldWithType
 
         return FieldWithType(
             name=self.column_name if not compat else self.compat_name,

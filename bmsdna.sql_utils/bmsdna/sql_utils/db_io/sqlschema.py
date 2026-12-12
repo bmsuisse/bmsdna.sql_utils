@@ -104,27 +104,26 @@ def get_sql_type(type_str: str, max_str_length: int | None):
         "date64[day]": "datetime",
         "bigint": "bigint",
     }
-    if type_str.startswith("struct<") or type_str.startswith("list<") or type_str.startswith("array<"):
+    if type_str.startswith(("struct<", "list<", "array<")):
         return "nvarchar(MAX)"  # json-ify-ed
-    elif type_str in ["Utf8", "varchar", "nvarchar", "string", "large_string", "utf8", "large_utf8"]:
+    if type_str in ["Utf8", "varchar", "nvarchar", "string", "large_string", "utf8", "large_utf8"]:
         real_max_length = max_str_length or 4000
         if real_max_length <= 2000:
             real_max_length = real_max_length * 2
         elif real_max_length > 4000:  # need max type
             real_max_length = "MAX"
         return f"nvarchar({real_max_length})"
-    elif type_str.startswith("decimal"):  # types like decimal128(Precision, scale). We assume float is ok
+    if type_str.startswith("decimal"):  # types like decimal128(Precision, scale). We assume float is ok
         normalized = type_str.replace("[", "(")
         scale = int(normalized[normalized.find(",") + 1 :].removesuffix("]").removesuffix(")"))
         return "numeric(38, " + str(scale) + ")"
-    elif type_str in simple_type_map:
+    if type_str in simple_type_map:
         return simple_type_map[type_str]
-    elif type_str.startswith("timestamp[us") or type_str.startswith("timestamp[ns"):
+    if type_str.startswith(("timestamp[us", "timestamp[ns")):
         return "datetime2"
-    elif type_str.startswith("timestamp[ms"):
+    if type_str.startswith("timestamp[ms"):
         return "datetime"
-    else:
-        raise ValueError("Unkown type " + type_str)
+    raise ValueError("Unkown type " + type_str)
 
 
 def get_col_definition(
@@ -136,9 +135,9 @@ def get_col_definition(
     if formula is not None:
         return sql_quote_name(field.column_name) + " AS " + formula
     sql_type = field.data_type.sql("tsql")
-    if sql_type.startswith("varchar") or sql_type.startswith("char"):
+    if sql_type.startswith(("varchar", "char")):
         sql_type = "n" + sql_type  # see https://github.com/tobymao/sqlglot/issues/3381
-    if sql_type.startswith("VARCHAR") or sql_type.startswith("CHAR"):
+    if sql_type.startswith(("VARCHAR", "CHAR")):
         sql_type = "N" + sql_type  # see https://github.com/tobymao/sqlglot/issues/3381
     definit = sql_quote_name(field.column_name) + " " + sql_type + (" NOT NULL" if not nullable else "")
     if default is not None and default.lower() != "null":
@@ -154,19 +153,17 @@ def sql_quote_value_with_type(field: FieldWithType | SQLField, value: Any) -> st
         assert type(value) is bool
         if value:
             return "CAST(1 as bit)"
-        else:
-            return "CAST(0 as bit)"
+        return "CAST(0 as bit)"
     if value is not None and str(field.data_type.type).lower() in ["string", "int32", "varchar", "int"]:
         return sql_quote_value(value)  # string / int32 are defaults for sql server
     sql_type = field.data_type.sql("tsql")
-    if sql_type.startswith("varchar") or sql_type.startswith("char"):
+    if sql_type.startswith(("varchar", "char")):
         sql_type = "n" + sql_type  # see https://github.com/tobymao/sqlglot/issues/3381
-    if sql_type.startswith("VARCHAR") or sql_type.startswith("CHAR"):
+    if sql_type.startswith(("VARCHAR", "CHAR")):
         sql_type = "n" + sql_type  # see https://github.com/tobymao/sqlglot/issues/3381
     if value is not None:
         return f"CAST({sql_quote_value(value)} as {sql_type})"
-    else:
-        return f"CAST(NULL AS {sql_type})"
+    return f"CAST(NULL AS {sql_type})"
 
 
 def get_sql_for_schema(
@@ -355,7 +352,7 @@ def create_table(
                     for td in todos:
                         with conn.cursor() as cur:
                             logger.info(f"Executing alter sql: {td}")
-                            from .db_logging import insert_into_log
+                            from bmsdna.sql_utils.db_io.db_logging import insert_into_log
 
                             insert_into_log(conn, table_name, "schema_drift", sql=td)
                             cur.execute(td)
@@ -363,9 +360,8 @@ def create_table(
                     sql = ";\r\n".join(todos)
                     with conn.cursor() as cur:
                         logger.info(f"Executing alter sql: {sql}")
-                        from .db_logging import insert_into_log
+                        from bmsdna.sql_utils.db_io.db_logging import insert_into_log
 
-                        print(sql)
                         insert_into_log(conn, table_name, "schema_drift", sql=sql)
                         cur.execute(sql)
 
@@ -380,7 +376,7 @@ def create_table(
         )
 
         logger.info(f"Executing sql: {sql}")
-        from .db_logging import insert_into_log
+        from bmsdna.sql_utils.db_io.db_logging import insert_into_log
 
         cur.execute(sql)
         if not overwrite:

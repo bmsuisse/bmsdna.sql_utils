@@ -4,13 +4,11 @@ import urllib.parse
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from bmsdna.sql_utils.db_io.source import WriteInfo
+from bmsdna.sql_utils.db_io.source import ImportSource, WriteInfo
+from bmsdna.sql_utils.db_io.sqlschema import convert_to_sql_field
 from bmsdna.sql_utils.lake.lake_meta import get_metadata
 from bmsdna.sql_utils.lake.types import LakeMetadata, SQLField
 from bmsdna.sql_utils.query import ConnectionParams, build_connection_string, get_connection, resolve_connection_params
-
-from .source import ImportSource
-from .sqlschema import convert_to_sql_field
 
 if TYPE_CHECKING:
     import aiohttp
@@ -97,7 +95,7 @@ class LakeSource(ImportSource):
         if self.use_json_insert or (not isinstance(conn_str_maybe, str) and not isinstance(conn_str_maybe, dict)):
             import aiohttp
 
-            from .json_insert import insert_into_table_via_json
+            from bmsdna.sql_utils.db_io.json_insert import insert_into_table_via_json
 
             with get_connection(conn_str_maybe) as con:
                 schema = self.get_schema()
@@ -114,16 +112,15 @@ class LakeSource(ImportSource):
                     col_names = [f.column_name for f in filtered_schema]
                 con.commit()
             return WriteInfo(column_names=col_names, table_name=target_table)
-        else:
-            logger.info(f"Get Data from {full_url}")
-            from lakeapi2sql.bulk_insert import insert_http_arrow_stream_to_sql
+        logger.info(f"Get Data from {full_url}")
+        from lakeapi2sql.bulk_insert import insert_http_arrow_stream_to_sql
 
-            table_str = target_table if isinstance(target_table, str) else target_table[0] + "." + target_table[1]
-            connection_string_sql = build_connection_string(conn_str_maybe)
-            res = await insert_http_arrow_stream_to_sql(
-                connection_string_sql, table_str, full_url, self.lake_api_auth, None
-            )
-            colnames = [f["name"] for f in res["fields"]]
-            # r.raise_for_status()
+        table_str = target_table if isinstance(target_table, str) else target_table[0] + "." + target_table[1]
+        connection_string_sql = build_connection_string(conn_str_maybe)
+        res = await insert_http_arrow_stream_to_sql(
+            connection_string_sql, table_str, full_url, self.lake_api_auth, None
+        )
+        colnames = [f["name"] for f in res["fields"]]
+        # r.raise_for_status()
 
-            return WriteInfo(column_names=colnames, table_name=target_table)
+        return WriteInfo(column_names=colnames, table_name=target_table)

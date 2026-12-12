@@ -4,11 +4,10 @@ from typing import TYPE_CHECKING
 
 import sqlglot.expressions as ex
 
+from bmsdna.sql_utils.db_io.source import ImportSource, WriteInfo
+from bmsdna.sql_utils.db_io.sqlschema import with_max_str_length
 from bmsdna.sql_utils.lake.types import SQLField
 from bmsdna.sql_utils.query import build_connection_string, get_connection, resolve_connection_params
-
-from .source import ImportSource, WriteInfo
-from .sqlschema import with_max_str_length
 
 if TYPE_CHECKING:
     from pyspark.sql import DataFrame
@@ -53,7 +52,7 @@ class SourceSpark(ImportSource):
         if self.use_json_insert or not (isinstance(conn_str_maybe, (str, dict))):
             from pyspark.sql.functions import col, struct, to_json
 
-            from .json_insert import insert_into_table_via_json
+            from bmsdna.sql_utils.db_io.json_insert import insert_into_table_via_json
 
             iter = p_df.select(to_json(struct(col("*")))).toLocalIterator()
 

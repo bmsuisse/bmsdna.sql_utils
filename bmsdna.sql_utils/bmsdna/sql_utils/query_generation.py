@@ -21,12 +21,11 @@ def read_parquet(path: Path | list[Path] | ex.Expression | list[ex.Expression]) 
 def union(selects: Sequence[ex.Expression], *, distinct: bool) -> ex.Expression:
     if len(selects) == 0:
         raise ValueError("No selects to union")
-    elif len(selects) == 1:
+    if len(selects) == 1:
         return selects[0]
-    elif len(selects) == 2:
+    if len(selects) == 2:
         return ex.union(selects[0], selects[1], distinct=distinct)
-    else:
-        return ex.union(selects[0], union(selects[1:], distinct=distinct), distinct=distinct)
+    return ex.union(selects[0], union(selects[1:], distinct=distinct), distinct=distinct)
 
 
 def filter_via_dict(conditions: dict[str, Any] | None):
