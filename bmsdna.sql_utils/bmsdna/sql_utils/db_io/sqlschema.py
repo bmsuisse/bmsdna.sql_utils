@@ -292,9 +292,7 @@ def create_table(
             )
             assert cur.description is not None
             columns = [column[0] for column in cur.description]
-            cols = []
-            for row in cur.fetchall():
-                cols.append(dict(zip(columns, row, strict=False)))
+            cols = [dict(zip(columns, row, strict=False)) for row in cur.fetchall()]
         if len(cols) > 0:
             col_dict = {col["column_name"].lower(): col for col in cols}
             todos: list[str] = []

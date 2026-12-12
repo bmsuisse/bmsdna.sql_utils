@@ -1,6 +1,11 @@
+import os
 from typing import TYPE_CHECKING
 
 import pytest
+
+# resolved at import time: blocking path calls do not belong in the async tests
+USER2_DELTA = os.path.abspath("tests/data/user2")
+FAKER_DELTA = os.path.abspath("tests/data/faker")
 
 if TYPE_CHECKING:
     from pyspark.sql import SparkSession
@@ -10,13 +15,9 @@ if TYPE_CHECKING:
 
 @pytest.mark.asyncio
 async def test_insert_user2(connection: "DB_Connection", spark_session: "SparkSession"):
-    import os
-
     from bmsdna.sql_utils.db_io.source_spark import SourceSpark
 
-    df = spark_session.sql(
-        f'select * from delta.`{os.path.abspath("tests/data/user2")}` order by "User_-_iD", __timestamp'
-    )
+    df = spark_session.sql(f'select * from delta.`{USER2_DELTA}` order by "User_-_iD", __timestamp')
 
     s = SourceSpark(df)
     from .utils import execute_compare
@@ -32,13 +33,9 @@ async def test_insert_user2(connection: "DB_Connection", spark_session: "SparkSe
 
 @pytest.mark.asyncio
 async def test_insert_user2_json(connection: "DB_Connection", spark_session: "SparkSession"):
-    import os
-
     from bmsdna.sql_utils.db_io.source_spark import SourceSpark
 
-    df = spark_session.sql(
-        f'select * from delta.`{os.path.abspath("tests/data/user2")}` order by "User_-_iD", __timestamp'
-    )
+    df = spark_session.sql(f'select * from delta.`{USER2_DELTA}` order by "User_-_iD", __timestamp')
 
     s = SourceSpark(df)
     s.use_json_insert = True
@@ -56,11 +53,9 @@ async def test_insert_user2_json(connection: "DB_Connection", spark_session: "Sp
 @pytest.mark.asyncio
 # @pytest.mark.skip("invalid characters, must be fixed in lakeapi2sql")
 async def test_insert_faker(connection: "DB_Connection", spark_session: "SparkSession"):
-    import os
-
     from bmsdna.sql_utils.db_io.source_spark import SourceSpark
 
-    df = spark_session.sql(f"select * from delta.`{os.path.abspath('tests/data/faker')}`")
+    df = spark_session.sql(f"select * from delta.`{FAKER_DELTA}`")
 
     s = SourceSpark(df)
     s.use_json_insert = False
@@ -78,11 +73,9 @@ async def test_insert_faker(connection: "DB_Connection", spark_session: "SparkSe
 
 @pytest.mark.asyncio
 async def test_insert_faker_json(connection: "DB_Connection", spark_session: "SparkSession"):
-    import os
-
     from bmsdna.sql_utils.db_io.source_spark import SourceSpark
 
-    df = spark_session.sql(f"select * from delta.`{os.path.abspath('tests/data/faker')}`")
+    df = spark_session.sql(f"select * from delta.`{FAKER_DELTA}`")
 
     s = SourceSpark(df)
     s.use_json_insert = True

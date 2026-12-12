@@ -98,7 +98,7 @@ def execute_proc_no_result(
         )
         if "messages" in dir(cur):
             messages.append(cur.messages)  # type: ignore
-        row_counts = row_counts + (cur.rowcount if cur.rowcount > 0 else 0)
+        row_counts = row_counts + (max(0, cur.rowcount))
         while cur.nextset():
             pass
         if commit:
