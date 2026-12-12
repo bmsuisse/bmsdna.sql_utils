@@ -152,9 +152,9 @@ def sql_quote_value_with_type(field: FieldWithType | SQLField, value: Any) -> st
     if value is not None and field.data_type.type in [ex.DataType.Type.BOOLEAN, ex.DataType.Type.BIT]:
         assert type(value) == bool
         if value == True:
-            return f"CAST(1 as bit)"
+            return "CAST(1 as bit)"
         else:
-            return f"CAST(0 as bit)"
+            return "CAST(0 as bit)"
     if value is not None and str(field.data_type.type).lower() in ["string", "int32", "varchar", "int"]:
         return sql_quote_value(value)  # string / int32 are defaults for sql server
     sql_type = field.data_type.sql("tsql")

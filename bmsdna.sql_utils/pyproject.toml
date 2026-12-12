@@ -46,6 +46,17 @@ include = ["bmsdna"]
 
 [tool.ruff]
 line-length = 119
+indent-width = 4
+target-version = "py311"
+extend-exclude = ["*.md", ".worktrees", ".claude"]
+
+[tool.ruff.format]
+indent-style = "space"
+quote-style = "double"
+line-ending = "auto"
+
+[tool.ruff.lint]
+select = ["F"]
 
 [tool.uv]
 native-tls = true
