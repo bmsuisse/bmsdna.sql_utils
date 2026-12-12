@@ -66,14 +66,14 @@ packages = [
 
 [dependency-groups]
 dev = [
-    "ty >=0.0.1",
+    "ty>=1.0.0",
     "python-tds >=1.13.0",
     "pydantic >=1.10.0",
     "sqlglot >=20.0.0",
     "pyspark >=3.5.1",
     "pandas >=2.2.2,<3",
     "delta-spark >=3.1.0",
-    "ruff >=0.4.2",
+    "ruff>=0.17.6",
     "pyarrow-stubs>=19.4",
     "arro3-core>=0.5.0",
 ]
